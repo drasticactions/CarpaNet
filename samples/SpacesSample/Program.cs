@@ -17,6 +17,7 @@ var password = Arg("--password") ?? "hunter2";
 var memberHandle = Arg("--member") ?? "bob.test";
 var memberPassword = Arg("--member-password") ?? "hunter2";
 var keep = args.Contains("--keep");
+var notifyPort = int.Parse(Arg("--notify-port") ?? "2599");
 
 using var resolver = new IdentityResolver(new HttpClient(), plcDirectoryUrl: plc);
 var bindings = new SpaceBindings(ATProtoClientFactory.CreateJsonOptions());
@@ -79,6 +80,41 @@ try
     await using var archive = await SpaceRepoArchive.OpenAsync(new MemoryStream(star));
     var entries = await archive.ReadAllAsync();
     Console.WriteLine($"Verified repo of {archive.Repo} at {archive.Rev}: {entries.Count} record(s)");
+
+    // List each writer's threads (listed records are not covered by a MAC)
+    foreach (var did in new[] { alice.AuthenticatedDid!, bob.AuthenticatedDid! })
+    {
+        var listed = await aliceSpace.ComAtprotoSpaceListRecordsAsync(new ListRecordsParameters
+        {
+            Space = space,
+            Repo = new ATDid(did),
+            Collection = Thread.RecordType,
+        });
+        foreach (var r in listed.Records)
+        {
+            Console.WriteLine($"Listed {did}/{r.Collection}/{r.Rkey}: {r.Value?.Deserialize(TypeInfo<Thread>(alice))?.Title}");
+        }
+    }
+
+    // A sync service: no session of its own, delegation tokens from the user, notified of updates
+    using var endpoint = new NotifyEndpoint(notifyPort, "sync-token", ATProtoClientFactory.CreateJsonOptions());
+    var syncBindings = new SpaceBindings(ATProtoClientFactory.CreateJsonOptions())
+    {
+        Notify = new AuthorizeSpaceSyncNotify { Endpoint = endpoint.Url, Token = "sync-token" },
+    };
+    using var anonymous = ATProtoClientFactory.CreateClient(identityResolver: resolver);
+    using var syncer = new SpaceATProtoClient(anonymous, space, syncBindings, new SpaceClientOptions
+    {
+        DelegationTokenProvider = (s, ct) => bindings.GetDelegationTokenAsync(alice, s, ct),
+    });
+    var credential = await syncer.AuthorizeAsync();
+    Console.WriteLine($"Sync service registered for notifications at space revision {credential.SpaceRev}");
+
+    await CreateThreadAsync(bobSpace, "A later thread from bob");
+    var update = await endpoint.NextUpdateAsync(TimeSpan.FromSeconds(30));
+    Console.WriteLine(update is DefsRepoWrite write
+        ? $"Notified: {write.Repo} advanced to {write.RepoRev}"
+        : $"Notified: {update.GetType().Name}");
 }
 finally
 {

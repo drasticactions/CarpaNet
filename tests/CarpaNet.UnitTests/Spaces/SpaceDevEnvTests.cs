@@ -111,4 +111,79 @@ public class SpaceDevEnvTests
             await CallAsync(alice, "com.atproto.space.deleteSpace", $$"""{"space":"{{space}}"}""");
         }
     }
+
+    [DevEnvFact]
+    public async Task NotificationRegistration()
+    {
+        using var resolver = new IdentityResolver(new HttpClient(), plcDirectoryUrl: Env("CARPANET_SPACES_DEVENV_PLC", "http://localhost:2582"));
+        using var alice = await LoginAsync(resolver, Env("CARPANET_SPACES_DEVENV_USER", "alice.test"), Env("CARPANET_SPACES_DEVENV_PASSWORD", "hunter2"));
+
+        var created = await alice.PostAsync<JsonElement, JsonElement>(
+            "com.atproto.space.createSpace",
+            Json("""{"spaceType":"com.example.forum","policy":{"$type":"com.atproto.memberspace.policy"}}"""));
+        var space = ATSpaceUri.Parse(created.GetProperty("space").GetString()!);
+
+        var port = 2598;
+        using var listener = new System.Net.HttpListener();
+        listener.Prefixes.Add($"http://localhost:{port}/");
+        listener.Start();
+        var notified = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var confirmed = false;
+        _ = Task.Run(async () =>
+        {
+            while (listener.IsListening)
+            {
+                System.Net.HttpListenerContext context;
+                try
+                {
+                    context = await listener.GetContextAsync();
+                }
+                catch
+                {
+                    return;
+                }
+
+                using var doc = await JsonDocument.ParseAsync(context.Request.InputStream);
+                if (context.Request.Url!.AbsolutePath.EndsWith("confirmRegistration") && doc.RootElement.GetProperty("token").GetString() == "test-token")
+                {
+                    confirmed = true;
+                    var body = System.Text.Encoding.UTF8.GetBytes($$"""{"challenge":"{{doc.RootElement.GetProperty("challenge").GetString()}}"}""");
+                    context.Response.ContentType = "application/json";
+                    await context.Response.OutputStream.WriteAsync(body);
+                }
+                else if (context.Request.Url!.AbsolutePath.EndsWith("notifySpaceUpdate"))
+                {
+                    notified.TrySetResult(doc.RootElement.GetProperty("update").Clone());
+                }
+
+                context.Response.Close();
+            }
+        });
+
+        try
+        {
+            using var anonymous = ATProtoClient.Create(XrpcRequestPipelineTests.CreateOptions(new HttpClient()));
+            var bindings = new TestSpaceBindings { Notify = ($"http://localhost:{port}", "test-token") };
+            using var syncer = new SpaceATProtoClient(anonymous, space, bindings, new SpaceClientOptions
+            {
+                IdentityResolver = resolver,
+                DelegationTokenProvider = (s, ct) => bindings.GetDelegationTokenAsync(alice, s, ct),
+            });
+            await syncer.AuthorizeAsync();
+            Assert.True(confirmed);
+
+            await alice.PostAsync<JsonElement, JsonElement>(
+                "com.atproto.space.createRecord",
+                Json($$$"""{"space":"{{{space}}}","repo":"{{{alice.AuthenticatedDid}}}","collection":"com.example.post","record":{"$type":"com.example.post","text":"x"}}"""));
+
+            var update = await notified.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            Assert.Equal("com.atproto.space.defs#repoWrite", update.GetProperty("$type").GetString());
+            Assert.Equal(alice.AuthenticatedDid, update.GetProperty("repo").GetString());
+        }
+        finally
+        {
+            listener.Close();
+            await CallAsync(alice, "com.atproto.space.deleteSpace", $$"""{"space":"{{space}}"}""");
+        }
+    }
 }

@@ -32,6 +32,8 @@
     <LexiconResolve Include="com.atproto.space.listWriters" />
     <LexiconResolve Include="com.atproto.space.listRepoOps" />
     <LexiconResolve Include="com.atproto.memberspace.putMembers" />
+    <LexiconResolve Include="com.atproto.space.confirmRegistration" />
+    <LexiconResolve Include="com.atproto.space.notifySpaceUpdate" />
   </ItemGroup>
 
   <Import Project="..\..\src\CarpaNet\build\CarpaNet.targets" />

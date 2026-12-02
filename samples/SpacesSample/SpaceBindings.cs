@@ -16,6 +16,9 @@ public sealed class SpaceBindings : ISpaceBindings
         _json = json;
     }
 
+    // Registers for notifications with each credential, when set
+    public AuthorizeSpaceSyncNotify? Notify { get; set; }
+
     public SpaceRoute Route(XrpcRequest request, ATSpaceUri space, string? authenticatedDid)
     {
         if (request.Method != HttpMethod.Get || Param(request, "space") != space.Value)
@@ -67,6 +70,7 @@ public sealed class SpaceBindings : ISpaceBindings
                 CredentialKey = credentialKey,
                 DelegationToken = delegationToken,
                 ClientAttestation = clientAttestation,
+                Notify = Notify,
             },
             cancellationToken);
         return (output.Credential, output.SpaceRev);
