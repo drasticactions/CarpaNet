@@ -120,37 +120,3 @@ public sealed class StarFormatException : Exception
     {
     }
 }
-
-/// <summary>
-/// A repo cannot be synced incrementally from a known state. Recover by syncing it in full.
-/// </summary>
-public sealed class RepoGapException : Exception
-{
-    /// <summary>
-    /// Creates the exception.
-    /// </summary>
-    public RepoGapException(string message)
-        : base(message)
-    {
-    }
-}
-
-/// <summary>
-/// A space is not governed by one of the expected policies.
-/// </summary>
-public sealed class UnsupportedSpacePolicyException : Exception
-{
-    /// <summary>
-    /// Creates the exception.
-    /// </summary>
-    public UnsupportedSpacePolicyException(string? policyType)
-        : base($"Unsupported space policy: {policyType}")
-    {
-        PolicyType = policyType;
-    }
-
-    /// <summary>
-    /// Gets the <c>$type</c> of the unsupported policy.
-    /// </summary>
-    public string? PolicyType { get; }
-}
