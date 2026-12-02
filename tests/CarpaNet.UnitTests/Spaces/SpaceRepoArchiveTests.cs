@@ -7,55 +7,34 @@ using Xunit;
 
 namespace CarpaNet.UnitTests.Spaces;
 
-public class RepoCommitTests
+public class SpaceRepoArchiveTests
 {
     private static readonly JsonElement Fixture = SpaceFixtures.Load("star.json");
-    private static readonly ATCid CidA = new("bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm");
-    private static readonly ATCid CidB = new("bafyreihbbdzotzgzk4wuchate4ysgi4svnwnkgay3evuw2d4no3xcs6gsa");
-
-    private static SpaceCommit CommitFrom(JsonElement c) => new(
-        c.GetProperty("ver").GetInt64(),
-        c.GetProperty("repo").GetString()!,
-        c.GetProperty("space").GetString()!,
-        c.GetProperty("rev").GetString()!,
-        SpaceFixtures.Hex(c.GetProperty("data")));
+    private const string CidA = "bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm";
+    private const string CidB = "bafyreihbbdzotzgzk4wuchate4ysgi4svnwnkgay3evuw2d4no3xcs6gsa";
 
     [Fact]
     public void HashesRecordsAsPathAndCidElements()
     {
-        var commit = new RepoCommit().Add("com.example.post", "a", CidA);
-        Assert.Equal(new LtHash().Add($"com.example.post/a/{CidA.Value}"), commit.SetHash);
+        Assert.Equal($"com.example.post/a/{CidA}", SpaceSetHash.Element("com.example.post", "a", CidA));
+        Assert.Equal(new LtHash().Add($"com.example.post/a/{CidA}"), new LtHash().AddRecord("com.example.post", "a", CidA));
     }
 
     [Fact]
     public void DistinguishesPathsAndCids()
     {
-        Assert.NotEqual(new RepoCommit().Add("com.example.post", "a", CidA).SetHash, new RepoCommit().Add("com.example.post", "b", CidA).SetHash);
-        Assert.NotEqual(new RepoCommit().Add("com.example.post", "a", CidA).SetHash, new RepoCommit().Add("com.example.post", "a", CidB).SetHash);
+        Assert.NotEqual(new LtHash().AddRecord("com.example.post", "a", CidA), new LtHash().AddRecord("com.example.post", "b", CidA));
+        Assert.NotEqual(new LtHash().AddRecord("com.example.post", "a", CidA), new LtHash().AddRecord("com.example.post", "a", CidB));
     }
 
     [Fact]
-    public void ApplyOp_CreatesUpdatesAndDeletes()
+    public void MatchesOnlyTheDataOfItsContents()
     {
-        var commit = new RepoCommit();
-        commit.ApplyOp(new RepoOp("com.example.post", "a", CidA, null));
-        Assert.Equal(new RepoCommit().Add("com.example.post", "a", CidA).SetHash, commit.SetHash);
-
-        commit.ApplyOp(new RepoOp("com.example.post", "a", CidB, CidA));
-        Assert.Equal(new RepoCommit().Add("com.example.post", "a", CidB).SetHash, commit.SetHash);
-
-        commit.ApplyOp(new RepoOp("com.example.post", "a", null, CidB));
-        Assert.True(commit.SetHash.IsEmpty);
-    }
-
-    [Fact]
-    public void MatchesOnlyTheCommitOfItsContents()
-    {
-        var repo = new RepoCommit().Add("com.example.post", "a", CidA);
-        var commit = repo.ToCommit("at:space/did:plc:a/com.example.forum/general", "did:plc:alice", "3mwcj3b6uak2f");
-        Assert.True(repo.Matches(commit));
-        repo.Add("com.example.post", "b", CidB);
-        Assert.False(repo.Matches(commit));
+        var hash = new LtHash().AddRecord("com.example.post", "a", CidA);
+        var data = hash.Digest();
+        Assert.True(hash.Matches(data));
+        hash.AddRecord("com.example.post", "b", CidB).RemoveRecord("com.example.post", "a", CidA);
+        Assert.False(hash.Matches(data));
     }
 
     [Fact]
@@ -63,9 +42,10 @@ public class RepoCommitTests
     {
         var repo = Fixture.GetProperty("repo");
         await using var archive = await SpaceRepoArchive.OpenAsync(new MemoryStream(Convert.FromBase64String(repo.GetProperty("star").GetString()!)));
-        var expectedCommit = CommitFrom(repo.GetProperty("commit"));
-        Assert.Equal(expectedCommit.Data, archive.Commit.Data);
-        Assert.Equal(expectedCommit.Rev, archive.Commit.Rev);
+        var commit = repo.GetProperty("commit");
+        Assert.Equal(SpaceFixtures.Hex(commit.GetProperty("data")), archive.Data);
+        Assert.Equal(commit.GetProperty("rev").GetString(), archive.Rev);
+        Assert.Equal(commit.GetProperty("repo").GetString(), archive.Repo);
 
         var records = await archive.ReadAllAsync();
         var expected = repo.GetProperty("records").EnumerateArray().ToList();
@@ -74,13 +54,13 @@ public class RepoCommitTests
         {
             Assert.Equal(expected[i].GetProperty("collection").GetString(), records[i].Collection);
             Assert.Equal(expected[i].GetProperty("rkey").GetString(), records[i].RecordKey);
-            Assert.Equal(expected[i].GetProperty("cid").GetString(), records[i].Cid.Value);
+            Assert.Equal(expected[i].GetProperty("cid").GetString(), records[i].Cid);
             Assert.True(JsonElement.DeepEquals(expected[i].GetProperty("value"), records[i].Value));
-            Assert.Equal(records[i].Cid, Drisl.CidForJson(records[i].Value));
+            Assert.Equal(records[i].Cid, Drisl.CidForJson(records[i].Value).Value);
         }
 
-        var state = RepoCommit.FromState(Convert.FromBase64String(repo.GetProperty("state").GetString()!));
-        Assert.True(state.Matches(archive.Commit));
+        var state = new LtHash(Convert.FromBase64String(repo.GetProperty("state").GetString()!));
+        Assert.True(state.Matches(archive.Data));
     }
 
     [Fact]

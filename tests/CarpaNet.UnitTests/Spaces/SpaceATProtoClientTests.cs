@@ -18,7 +18,7 @@ public class SpaceATProtoClientTests
     {
         var network = await FakeSpaceNetwork.CreateAsync();
         IATProtoClient inner = anonymous ? await network.CreateAnonymousClientAsync() : await network.CreateUserClientAsync();
-        return (network, new SpaceATProtoClient(inner, FakeSpaceNetwork.Space, options));
+        return (network, new SpaceATProtoClient(inner, FakeSpaceNetwork.Space, new TestSpaceBindings(), options));
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public class SpaceATProtoClientTests
     }
 
     [Fact]
-    public async Task Authorize_ReturnsSpaceRev_AndSendsAttestationAndNotify()
+    public async Task Authorize_ReturnsSpaceRev_AndPassesTheAttestation()
     {
         string? audience = null;
         var options = new SpaceClientOptions
@@ -211,7 +211,6 @@ public class SpaceATProtoClientTests
                 audience = aud;
                 return Task.FromResult("attestation-jwt");
             },
-            NotifyRegistrationProvider = (_, _) => Task.FromResult<NotifyRegistration?>(new NotifyRegistration("https://sync.example", "tok")),
         };
         var (network, client) = await CreateAsync(options: options);
         var credential = await client.AuthorizeAsync();
@@ -219,8 +218,8 @@ public class SpaceATProtoClientTests
         Assert.Equal("3mwcj3b6uak3a", credential.SpaceRev);
         Assert.Equal("did:plc:authority#atproto_pds", audience);
         Assert.Contains("\"clientAttestation\":\"attestation-jwt\"", network.LastAuthorizeBody);
-        Assert.Contains("\"notify\":{\"endpoint\":\"https://sync.example\",\"token\":\"tok\"}", network.LastAuthorizeBody);
         Assert.Equal(credential.Key.DidKey, network.LastCredentialKey);
+        Assert.Null(network.Handler.Requests.Single(r => r.Uri.AbsolutePath.EndsWith("authorizeSpaceSync")).Header("Authorization"));
     }
 
     [Fact]

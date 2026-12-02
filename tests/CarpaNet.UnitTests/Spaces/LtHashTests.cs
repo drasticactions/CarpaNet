@@ -35,7 +35,6 @@ public class LtHashTests
         var hash = new LtHash();
         Assert.Equal(new byte[LtHash.StateBytes], hash.State());
         Assert.True(hash.IsEmpty);
-        Assert.True(RepoCommit.FromState(null).SetHash.IsEmpty);
     }
 
     [Fact]

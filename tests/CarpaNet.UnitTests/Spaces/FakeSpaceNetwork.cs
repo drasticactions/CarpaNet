@@ -80,19 +80,21 @@ internal sealed class FakeSpaceNetwork
 
     public void RemoveRecord(string rkey) => _memberRecords.Remove($"{Collection}/{rkey}");
 
-    public RepoCommit MemberRepo()
+    public LtHash MemberRepo()
     {
-        var repo = new RepoCommit();
+        var hash = new LtHash();
         foreach (var (path, value) in _memberRecords)
         {
             var (collection, rkey) = SpaceRepoArchive.ParseRecordPath(path);
-            repo.Add(collection, rkey, Drisl.CidForJson(value));
+            hash.AddRecord(collection, rkey, Drisl.CidForJson(value).Value);
         }
 
-        return repo;
+        return hash;
     }
 
-    public SpaceCommit MemberCommit() => MemberRepo().ToCommit(Space.Value, Member, Rev);
+    public Commit MemberCommit() => new(1, Member, Space.Value, Rev, MemberRepo().Digest());
+
+    public readonly record struct Commit(long Ver, string Repo, string Space, string Rev, byte[] Data);
 
     public string CidOf(string rkey) => Drisl.CidForJson(_memberRecords[$"{Collection}/{rkey}"]).Value;
 
@@ -276,7 +278,7 @@ internal sealed class FakeSpaceNetwork
             {
                 var commit = MemberCommit();
                 var response = XrpcRequestPipelineTests.Json($$"""{"commit":{{CommitJson(commit)}}}""");
-                return WithMac(response, request, SpaceMac.CommitProfile, mac => SpaceMac.CreateCommitHeadersAsync(commit, mac.Params, mac.Label, mac.Secret));
+                return WithMac(response, request, SpaceMac.CommitProfile, mac => SpaceMac.CreateCommitHeadersAsync(commit.Ver, commit.Repo, commit.Space, commit.Rev, commit.Data, mac.Params, mac.Label, mac.Secret));
             }
 
             case "com.atproto.space.listRepoOps":
@@ -294,7 +296,7 @@ internal sealed class FakeSpaceNetwork
                     return entry;
                 }).ToList();
                 var json = $$"""{"ops":{{JsonSerializer.Serialize(ops)}},"commit":{{CommitJson(commit)}}}""";
-                return WithMac(XrpcRequestPipelineTests.Json(json), request, SpaceMac.CommitProfile, mac => SpaceMac.CreateCommitHeadersAsync(commit, mac.Params, mac.Label, mac.Secret));
+                return WithMac(XrpcRequestPipelineTests.Json(json), request, SpaceMac.CommitProfile, mac => SpaceMac.CreateCommitHeadersAsync(commit.Ver, commit.Repo, commit.Space, commit.Rev, commit.Data, mac.Params, mac.Label, mac.Secret));
             }
 
             case "com.atproto.space.getRepo":
@@ -306,7 +308,7 @@ internal sealed class FakeSpaceNetwork
                     .Select(kv => new StarPair(Encoding.UTF8.GetBytes(kv.Key), Drisl.Encode(kv.Value)));
                 var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(StarWriter.Write(meta, pairs)) };
                 response.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/vnd.dasl.star");
-                return WithMac(response, request, SpaceMac.CommitProfile, mac => SpaceMac.CreateCommitHeadersAsync(commit, mac.Params, mac.Label, mac.Secret));
+                return WithMac(response, request, SpaceMac.CommitProfile, mac => SpaceMac.CreateCommitHeadersAsync(commit.Ver, commit.Repo, commit.Space, commit.Rev, commit.Data, mac.Params, mac.Label, mac.Secret));
             }
 
             case "com.atproto.space.listRecords":
@@ -353,6 +355,6 @@ internal sealed class FakeSpaceNetwork
         return response;
     }
 
-    private static string CommitJson(SpaceCommit commit) =>
+    private static string CommitJson(Commit commit) =>
         $$$"""{"ver":{{{commit.Ver}}},"repo":"{{{commit.Repo}}}","space":"{{{commit.Space}}}","rev":"{{{commit.Rev}}}","data":{"$bytes":"{{{Convert.ToBase64String(commit.Data)}}}"}}""";
 }

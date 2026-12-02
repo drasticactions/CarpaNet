@@ -27,16 +27,16 @@ internal static class SpaceMac
         return $"{Label}={StructuredFields.SerializeInnerList(new SfInnerList(Components(profile), parameters))}";
     }
 
-    public static async Task VerifyCommitAsync(SpaceCommit commit, Encapsulation encapsulation, Func<string, string?> getHeader)
+    public static async Task VerifyCommitAsync(long ver, string repo, string space, string rev, byte[] data, Encapsulation encapsulation, Func<string, string?> getHeader)
     {
         var fields = await VerifyAsync(CommitProfile, encapsulation, getHeader).ConfigureAwait(false);
-        var data = BareItem(fields, "data") as byte[];
+        var headerData = BareItem(fields, "data") as byte[];
         var matches =
-            BareItem(fields, "ver") is long ver && ver == commit.Ver &&
-            BareItem(fields, "repo") as string == commit.Repo &&
-            BareItem(fields, "space") as string == commit.Space &&
-            BareItem(fields, "rev") as string == commit.Rev &&
-            data != null && data.AsSpan().SequenceEqual(commit.Data);
+            BareItem(fields, "ver") is long headerVer && headerVer == ver &&
+            BareItem(fields, "repo") as string == repo &&
+            BareItem(fields, "space") as string == space &&
+            BareItem(fields, "rev") as string == rev &&
+            headerData != null && headerData.AsSpan().SequenceEqual(data);
         if (!matches)
         {
             throw new SpaceMacException("commit does not match its MAC");
@@ -53,14 +53,14 @@ internal static class SpaceMac
     }
 
     // Host side; used by tests
-    public static Task<Dictionary<string, string>> CreateCommitHeadersAsync(SpaceCommit commit, string requestedSignatureParams, string label, byte[] sharedSecret)
+    public static Task<Dictionary<string, string>> CreateCommitHeadersAsync(long ver, string repo, string space, string rev, byte[] data, string requestedSignatureParams, string label, byte[] sharedSecret)
     {
         var header = new SfDictionary();
-        header.Set("ver", new SfItem(commit.Ver));
-        header.Set("repo", new SfItem(commit.Repo));
-        header.Set("space", new SfItem(commit.Space));
-        header.Set("rev", new SfItem(commit.Rev));
-        header.Set("data", new SfItem(commit.Data));
+        header.Set("ver", new SfItem(ver));
+        header.Set("repo", new SfItem(repo));
+        header.Set("space", new SfItem(space));
+        header.Set("rev", new SfItem(rev));
+        header.Set("data", new SfItem(data));
         return CreateHeadersAsync(CommitProfile, StructuredFields.SerializeDictionary(header), requestedSignatureParams, label, sharedSecret);
     }
 

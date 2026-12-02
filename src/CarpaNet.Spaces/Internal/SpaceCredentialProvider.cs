@@ -1,17 +1,10 @@
-using System.Net.Http;
-using System.Text.Json;
-using CarpaNet.Http;
-
 namespace CarpaNet.Spaces.Internal;
 
 // Obtains, caches and renews the credential for one space
 internal sealed class SpaceCredentialProvider
 {
-    private const string AuthorizeSpaceSync = "com.atproto.space.authorizeSpaceSync";
-    private const string GetDelegationToken = "com.atproto.space.getDelegationToken";
-
-    private readonly IXrpcRequestClient _xrpc;
     private readonly IATProtoClient _inner;
+    private readonly ISpaceBindings _bindings;
     private readonly ATSpaceUri _space;
     private readonly SpaceClientOptions _options;
     private readonly SpaceIdentity _identity;
@@ -19,10 +12,10 @@ internal sealed class SpaceCredentialProvider
     private readonly object _lock = new();
     private Task<SpaceCredential>? _pending;
 
-    public SpaceCredentialProvider(IATProtoClient inner, IXrpcRequestClient xrpc, ATSpaceUri space, SpaceClientOptions options, SpaceIdentity identity)
+    public SpaceCredentialProvider(IATProtoClient inner, ISpaceBindings bindings, ATSpaceUri space, SpaceClientOptions options, SpaceIdentity identity)
     {
         _inner = inner;
-        _xrpc = xrpc;
+        _bindings = bindings;
         _space = space;
         _options = options;
         _identity = identity;
@@ -59,125 +52,42 @@ internal sealed class SpaceCredentialProvider
 
     private async Task<SpaceCredential> MintAsync(bool renew, CancellationToken cancellationToken)
     {
+        // A renewal re-resolves the authority, in case it moved
+        var serviceTask = _identity.ResolvePdsAsync(_space.Authority, renew, cancellationToken);
+        var delegationTask = GetDelegationTokenAsync(cancellationToken);
+        var attestationTask = _options.ClientAttestationProvider?.Invoke(SpaceToken.SpaceHostAudience(_space.Authority), cancellationToken)
+            ?? Task.FromResult<string>(null!);
+        await Task.WhenAll(serviceTask, delegationTask, attestationTask).ConfigureAwait(false);
+
+        var key = await SpaceKeyPair.GenerateAsync().ConfigureAwait(false);
+        var host = _inner.WithRequestOptions(new XrpcRequestOptions { ServiceUrl = serviceTask.Result, DisableProxy = true });
+
+        (string Credential, string? SpaceRev) result;
         try
         {
-            // A renewal re-resolves the authority, in case it moved
-            var serviceTask = _identity.ResolvePdsAsync(_space.Authority, renew, cancellationToken);
-            var delegationTask = GetDelegationTokenAsync(cancellationToken);
-            var attestationTask = _options.ClientAttestationProvider?.Invoke(SpaceToken.SpaceHostAudience(_space.Authority), cancellationToken)
-                ?? Task.FromResult<string>(null!);
-            var notifyTask = _options.NotifyRegistrationProvider?.Invoke(_space, cancellationToken)
-                ?? Task.FromResult<NotifyRegistration?>(null);
-            await Task.WhenAll(serviceTask, delegationTask, attestationTask, notifyTask).ConfigureAwait(false);
-
-            var key = await SpaceKeyPair.GenerateAsync().ConfigureAwait(false);
-            var body = AuthorizeBody(key.DidKey, delegationTask.Result, attestationTask.Result, notifyTask.Result);
-
-            var request = new XrpcRequest(HttpMethod.Post, AuthorizeSpaceSync)
-            {
-                Body = XrpcBody.FromBytes(body, "application/json"),
-                Options = new XrpcRequestOptions { ServiceUrl = serviceTask.Result, DisableProxy = true },
-            };
-
-            using var response = await _xrpc.SendXrpcAsync(request, cancellationToken).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                try
-                {
-                    await XrpcHttpHandler.ThrowForErrorResponseAsync(response, cancellationToken: cancellationToken).ConfigureAwait(false);
-                }
-                catch (ATProtoException ex) when (ex.ErrorCode == "SpaceDeleted")
-                {
-                    // Syncers drop a deleted space, credential included
-                    await _store.RemoveAsync(StoreKey, cancellationToken).ConfigureAwait(false);
-                    throw;
-                }
-            }
-
-            var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-            string token;
-            string? spaceRev = null;
-            using (var doc = JsonDocument.Parse(bytes))
-            {
-                var root = doc.RootElement;
-                token = root.TryGetProperty("credential", out var c) && c.ValueKind == JsonValueKind.String
-                    ? c.GetString()!
-                    : throw new SpaceTokenException("authorizeSpaceSync returned no credential");
-                if (root.TryGetProperty("spaceRev", out var rev) && rev.ValueKind == JsonValueKind.String)
-                {
-                    spaceRev = rev.GetString();
-                }
-            }
-
-            var credential = SpaceCredential.Parse(token, key, spaceRev);
-            await _store.SetAsync(StoreKey, credential, cancellationToken).ConfigureAwait(false);
-            return credential;
+            result = await _bindings.AuthorizeAsync(host, _space, key.DidKey, delegationTask.Result, attestationTask.Result, cancellationToken).ConfigureAwait(false);
         }
-        catch (JsonException ex)
+        catch (ATProtoException ex) when (ex.ErrorCode == "SpaceDeleted")
         {
-            throw new SpaceTokenException("authorizeSpaceSync returned malformed JSON", "BadJwt", ex);
+            // Syncers drop a deleted space, credential included
+            await _store.RemoveAsync(StoreKey, cancellationToken).ConfigureAwait(false);
+            throw;
         }
+
+        var credential = SpaceCredential.Parse(result.Credential, key, result.SpaceRev);
+        await _store.SetAsync(StoreKey, credential, cancellationToken).ConfigureAwait(false);
+        return credential;
     }
 
-    private async Task<string?> GetDelegationTokenAsync(CancellationToken cancellationToken)
+    private Task<string?> GetDelegationTokenAsync(CancellationToken cancellationToken)
     {
         if (_options.DelegationTokenProvider != null)
         {
-            return await _options.DelegationTokenProvider(_space, cancellationToken).ConfigureAwait(false);
+            return _options.DelegationTokenProvider(_space, cancellationToken);
         }
 
-        if (!_options.UseSessionDelegation || !_inner.IsAuthenticated)
-        {
-            return null;
-        }
-
-        var request = new XrpcRequest(HttpMethod.Get, GetDelegationToken)
-        {
-            Parameters = new[] { new KeyValuePair<string, string>("space", _space.Value) },
-            Options = new XrpcRequestOptions { DisableProxy = true },
-        };
-        using var response = await _xrpc.SendXrpcAsync(request, cancellationToken).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            await XrpcHttpHandler.ThrowForErrorResponseAsync(response, cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
-
-        var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-        using var doc = JsonDocument.Parse(bytes);
-        return doc.RootElement.TryGetProperty("token", out var token) && token.ValueKind == JsonValueKind.String
-            ? token.GetString()
-            : throw new SpaceTokenException("getDelegationToken returned no token");
-    }
-
-    private byte[] AuthorizeBody(string credentialKey, string? delegationToken, string? clientAttestation, NotifyRegistration? notify)
-    {
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
-        {
-            writer.WriteStartObject();
-            writer.WriteString("space", _space.Value);
-            writer.WriteString("credentialKey", credentialKey);
-            if (delegationToken != null)
-            {
-                writer.WriteString("delegationToken", delegationToken);
-            }
-
-            if (clientAttestation != null)
-            {
-                writer.WriteString("clientAttestation", clientAttestation);
-            }
-
-            if (notify != null)
-            {
-                writer.WriteStartObject("notify");
-                writer.WriteString("endpoint", notify.Endpoint);
-                writer.WriteString("token", notify.Token);
-                writer.WriteEndObject();
-            }
-
-            writer.WriteEndObject();
-        }
-
-        return stream.ToArray();
+        return _options.UseSessionDelegation && _inner.IsAuthenticated
+            ? _bindings.GetDelegationTokenAsync(_inner, _space, cancellationToken)
+            : Task.FromResult<string?>(null);
     }
 }

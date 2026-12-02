@@ -14,41 +14,13 @@ public delegate Task<string?> DelegationTokenProvider(ATSpaceUri space, Cancella
 public delegate Task<string> ClientAttestationProvider(string audience, CancellationToken cancellationToken);
 
 /// <summary>
-/// Provides the registration for notifications of updates to a space, sent with every credential request.
-/// Returns null not to register.
-/// </summary>
-public delegate Task<NotifyRegistration?> NotifyRegistrationProvider(ATSpaceUri space, CancellationToken cancellationToken);
-
-/// <summary>
-/// Where, and with what token, the space host notifies a syncer of updates
-/// (with <c>com.atproto.space.notifySpaceUpdate</c>).
-/// </summary>
-public sealed class NotifyRegistration
-{
-    /// <summary>
-    /// Creates a registration.
-    /// </summary>
-    public NotifyRegistration(string endpoint, string token)
-    {
-        Endpoint = endpoint;
-        Token = token;
-    }
-
-    /// <summary>Gets the base HTTPS URL notification methods are called against.</summary>
-    public string Endpoint { get; }
-
-    /// <summary>Gets the opaque token sent with each notification. Keep it the same across credentials.</summary>
-    public string Token { get; }
-}
-
-/// <summary>
 /// Options for <see cref="SpaceATProtoClient"/>.
 /// </summary>
 public sealed class SpaceClientOptions
 {
     /// <summary>
-    /// Gets or sets the delegation token provider. When null and the client is authenticated, tokens are
-    /// requested from the user's PDS. Set <see cref="UseSessionDelegation"/> to false to send none.
+    /// Gets or sets the delegation token provider. When null and the client is authenticated, tokens are requested
+    /// from the user's PDS through <see cref="ISpaceBindings.GetDelegationTokenAsync"/>.
     /// </summary>
     public DelegationTokenProvider? DelegationTokenProvider { get; set; }
 
@@ -61,11 +33,6 @@ public sealed class SpaceClientOptions
     /// Gets or sets the client attestation provider.
     /// </summary>
     public ClientAttestationProvider? ClientAttestationProvider { get; set; }
-
-    /// <summary>
-    /// Gets or sets the notification registration provider.
-    /// </summary>
-    public NotifyRegistrationProvider? NotifyRegistrationProvider { get; set; }
 
     /// <summary>
     /// Gets or sets the credential store. Defaults to a new <see cref="MemorySpaceCredentialStore"/>.

@@ -9,17 +9,14 @@ using CarpaNet.Spaces.Internal;
 namespace CarpaNet.Spaces;
 
 /// <summary>
-/// A client for one space. Wraps another client and routes <c>com.atproto.space.*</c> requests for the space:
-/// the user's own repo and all writes go through the inner client with the user's session; other repos and
-/// space-wide reads go to their host with the space credential, signed, and verified against the host's MAC.
+/// A client for one space. Wraps another client: requests the bindings route to another host are sent there with the
+/// space credential, signed, and verified against the host's MAC when asked for; all others go through the inner client.
 /// </summary>
 /// <remarks>
-/// Generated API methods work unchanged on this client. Requests for other methods or other spaces pass
-/// through to the inner client.
+/// Generated API methods work unchanged on this client.
 /// </remarks>
 public sealed class SpaceATProtoClient : IATProtoClient, IXrpcRequestClient, IDisposable
 {
-    private const string SpacePrefix = "com.atproto.space.";
     private const string AcceptSignatureHeader = "Accept-Signature";
 
     private readonly IXrpcRequestClient _xrpc;
@@ -33,10 +30,12 @@ public sealed class SpaceATProtoClient : IATProtoClient, IXrpcRequestClient, IDi
     /// <param name="inner">The client to send through: the user's session, or an unauthenticated client for a sync service.
     /// It must implement <see cref="IXrpcRequestClient"/>.</param>
     /// <param name="space">The space.</param>
+    /// <param name="bindings">The lexicon bindings of the space protocol.</param>
     /// <param name="options">Options.</param>
-    public SpaceATProtoClient(IATProtoClient inner, ATSpaceUri space, SpaceClientOptions? options = null)
+    public SpaceATProtoClient(IATProtoClient inner, ATSpaceUri space, ISpaceBindings bindings, SpaceClientOptions? options = null)
     {
         Inner = inner ?? throw new ArgumentNullException(nameof(inner));
+        Bindings = bindings ?? throw new ArgumentNullException(nameof(bindings));
         if (!space.IsValid)
         {
             throw new ArgumentException("A space URI is required.", nameof(space));
@@ -54,11 +53,14 @@ public sealed class SpaceATProtoClient : IATProtoClient, IXrpcRequestClient, IDi
         }
 
         _identity = new SpaceIdentity(resolver);
-        _credentials = new SpaceCredentialProvider(inner, _xrpc, space, Options, _identity);
+        _credentials = new SpaceCredentialProvider(inner, bindings, space, Options, _identity);
     }
 
     /// <summary>Gets the inner client.</summary>
     public IATProtoClient Inner { get; }
+
+    /// <summary>Gets the lexicon bindings.</summary>
+    public ISpaceBindings Bindings { get; }
 
     /// <summary>Gets the space.</summary>
     public ATSpaceUri Space { get; }
@@ -92,10 +94,8 @@ public sealed class SpaceATProtoClient : IATProtoClient, IXrpcRequestClient, IDi
 
     /// <summary>
     /// Obtains the space credential (a new one with <paramref name="renew"/>). Credentials are otherwise obtained on
-    /// first use: call this to check early that the space grants access, or to register for notifications.
+    /// first use: call this to check early that the space grants access.
     /// </summary>
-    /// <exception cref="ATProtoException">The credential cannot be obtained, e.g. <c>SpaceNotFound</c>,
-    /// <c>AppNotAuthorized</c> or <c>SpaceDeleted</c>.</exception>
     public Task<SpaceCredential> AuthorizeAsync(bool renew = false, CancellationToken cancellationToken = default)
         => _credentials.GetAsync(renew, cancellationToken);
 
@@ -107,15 +107,15 @@ public sealed class SpaceATProtoClient : IATProtoClient, IXrpcRequestClient, IDi
             throw new ArgumentNullException(nameof(request));
         }
 
-        var route = Route(request);
+        var route = request.Options?.ServiceUrl != null ? SpaceRoute.Inner : Bindings.Route(request, Space, AuthenticatedDid);
         if (route.Audience == null)
         {
             return await _xrpc.SendXrpcAsync(request, cancellationToken).ConfigureAwait(false);
         }
 
-        return route.MacProfile == null
-            ? await SendWithCredentialAsync(request, route.Audience, null, cancellationToken).ConfigureAwait(false)
-            : await SendVerifiedAsync(request, route.Audience, route.MacProfile, cancellationToken).ConfigureAwait(false);
+        return route.Mac is SpaceMacProfile profile
+            ? await SendVerifiedAsync(request, route.Audience, profile, cancellationToken).ConfigureAwait(false)
+            : await SendWithCredentialAsync(request, route.Audience, null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -140,77 +140,6 @@ public sealed class SpaceATProtoClient : IATProtoClient, IXrpcRequestClient, IDi
 
     /// <inheritdoc/>
     public void Dispose() => _ownedResolver?.Dispose();
-
-    internal static string? MacProfileFor(string nsid) => nsid switch
-    {
-        "com.atproto.space.getRecord" => SpaceMac.RecordProfile,
-        "com.atproto.space.getLatestCommit" => SpaceMac.CommitProfile,
-        "com.atproto.space.getRepo" => SpaceMac.CommitProfile,
-        "com.atproto.space.listRepoOps" => SpaceMac.CommitProfile,
-        _ => null,
-    };
-
-    // Which host, if any, a request goes to with the space credential (null: the inner client)
-    private (string? Audience, string? MacProfile) Route(XrpcRequest request)
-    {
-        if (request.Method != HttpMethod.Get ||
-            !request.Nsid.StartsWith(SpacePrefix, StringComparison.Ordinal) ||
-            request.Options?.ServiceUrl != null)
-        {
-            return (null, null);
-        }
-
-        switch (request.Nsid)
-        {
-            case "com.atproto.space.getDelegationToken":
-            case "com.atproto.space.listSpaces":
-                return (null, null);
-        }
-
-        if (Param(request, "space") != Space.Value)
-        {
-            return (null, null);
-        }
-
-        var repo = Param(request, "repo");
-        if (repo != null)
-        {
-            // The user's own repo uses the user's session
-            if (repo == AuthenticatedDid)
-            {
-                return (null, null);
-            }
-
-            return (repo, MacProfileFor(request.Nsid));
-        }
-
-        // The space as a whole goes to the space host. The authority itself uses its session, except for
-        // the writer set, which takes a credential.
-        if (request.Nsid != "com.atproto.space.listWriters" && IsAuthenticated)
-        {
-            return (null, null);
-        }
-
-        return (Space.Authority, null);
-    }
-
-    private static string? Param(XrpcRequest request, string name)
-    {
-        if (request.Parameters == null)
-        {
-            return null;
-        }
-
-        foreach (var p in request.Parameters)
-        {
-            if (p.Key == name)
-            {
-                return p.Value;
-            }
-        }
-
-        return null;
-    }
 
     // Retries once with a new credential on 401
     private async Task<HttpResponseMessage> SendWithCredentialAsync(
@@ -256,23 +185,24 @@ public sealed class SpaceATProtoClient : IATProtoClient, IXrpcRequestClient, IDi
         return await _xrpc.SendXrpcAsync(routed, cancellationToken).ConfigureAwait(false);
     }
 
-    // Asks for a MAC and verifies the response; on failure re-resolves the KEM key and retries once
-    private async Task<HttpResponseMessage> SendVerifiedAsync(XrpcRequest request, string repo, string profile, CancellationToken cancellationToken)
+    // Asks for a MAC and has the bindings verify the response; on failure re-resolves the KEM key and retries once
+    private async Task<HttpResponseMessage> SendVerifiedAsync(XrpcRequest request, string audience, SpaceMacProfile profile, CancellationToken cancellationToken)
     {
+        var profileName = profile == SpaceMacProfile.Commit ? SpaceMac.CommitProfile : SpaceMac.RecordProfile;
         Exception? failure = null;
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            var kemKey = await _identity.ResolveKemKeyAsync(repo, attempt > 0, cancellationToken).ConfigureAwait(false);
+            var kemKey = await _identity.ResolveKemKeyAsync(audience, attempt > 0, cancellationToken).ConfigureAwait(false);
 
             // A key share is used once, even on retries
             Encapsulation? encapsulation = null;
             var response = await SendWithCredentialAsync(
                 request,
-                repo,
+                audience,
                 async () =>
                 {
                     encapsulation = await SpaceKem.EncapsulateAsync(kemKey).ConfigureAwait(false);
-                    return new KeyValuePair<string, string>(AcceptSignatureHeader, SpaceMac.FormatRequest(profile, encapsulation.KeyShare));
+                    return new KeyValuePair<string, string>(AcceptSignatureHeader, SpaceMac.FormatRequest(profileName, encapsulation.KeyShare));
                 },
                 cancellationToken).ConfigureAwait(false);
 
@@ -284,18 +214,19 @@ public sealed class SpaceATProtoClient : IATProtoClient, IXrpcRequestClient, IDi
             try
             {
                 var body = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-                await SpaceVerifier.VerifyResponseAsync(request.Nsid, Space, repo, request.Parameters, body, encapsulation!, name => GetHeader(response, name), cancellationToken).ConfigureAwait(false);
+                var spaceResponse = new SpaceResponse(request, Space, audience, body, encapsulation!, name => GetHeader(response, name));
+                await Bindings.VerifyAsync(spaceResponse, cancellationToken).ConfigureAwait(false);
                 ReplaceContent(response, body);
                 return response;
             }
-            catch (Exception ex) when (ex is SpaceMacException or SpaceRepoVerificationException)
+            catch (Exception ex) when (ex is SpaceMacException or SpaceRepoVerificationException or JsonException)
             {
                 response.Dispose();
                 failure = ex;
             }
         }
 
-        throw new SpaceRepoVerificationException($"{request.Nsid} from {repo} failed verification", failure);
+        throw new SpaceRepoVerificationException($"{request.Nsid} from {audience} failed verification", failure);
     }
 
     private static string? GetHeader(HttpResponseMessage response, string name)

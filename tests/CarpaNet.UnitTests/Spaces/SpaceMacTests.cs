@@ -12,16 +12,22 @@ public class SpaceMacTests
         Fixture.GetProperty("keyShare").GetString()!,
         secret ?? SpaceFixtures.Hex(Fixture.GetProperty("sharedSecret")));
 
-    private static SpaceCommit Commit()
+    private static FakeSpaceNetwork.Commit Commit()
     {
         var v = Fixture.GetProperty("commit").GetProperty("value");
-        return new SpaceCommit(
+        return new FakeSpaceNetwork.Commit(
             v.GetProperty("ver").GetInt64(),
             v.GetProperty("repo").GetString()!,
             v.GetProperty("space").GetString()!,
             v.GetProperty("rev").GetString()!,
             SpaceFixtures.Hex(v.GetProperty("data")));
     }
+
+    private static Task VerifyAsync(FakeSpaceNetwork.Commit c, Encapsulation e, Func<string, string?> headers) =>
+        SpaceMac.VerifyCommitAsync(c.Ver, c.Repo, c.Space, c.Rev, c.Data, e, headers);
+
+    private static Task<Dictionary<string, string>> CreateAsync(FakeSpaceNetwork.Commit c, string signatureParams, string label, byte[] secret) =>
+        SpaceMac.CreateCommitHeadersAsync(c.Ver, c.Repo, c.Space, c.Rev, c.Data, signatureParams, label, secret);
 
     private static Dictionary<string, string> CommitHeaders()
     {
@@ -45,14 +51,14 @@ public class SpaceMacTests
     [Fact]
     public async Task VerifiesReferenceCommitMac()
     {
-        await SpaceMac.VerifyCommitAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(CommitHeaders()));
+        await VerifyAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(CommitHeaders()));
     }
 
     [Fact]
     public async Task CreatesTheReferenceCommitHeaders()
     {
         var signatureParams = Fixture.GetProperty("commit").GetProperty("signatureParams").GetString()!;
-        var headers = await SpaceMac.CreateCommitHeadersAsync(Commit(), signatureParams, SpaceMac.Label, Encapsulation().SharedSecret);
+        var headers = await CreateAsync(Commit(), signatureParams, SpaceMac.Label, Encapsulation().SharedSecret);
         var expected = CommitHeaders();
         Assert.Equal(expected["atproto-space-commit"], headers["atproto-space-commit"]);
         Assert.Equal(expected["signature-input"], headers["Signature-Input"]);
@@ -74,7 +80,7 @@ public class SpaceMacTests
     public async Task RejectsAnotherSharedSecret()
     {
         var ex = await Assert.ThrowsAsync<SpaceMacException>(() =>
-            SpaceMac.VerifyCommitAsync(Commit(), Encapsulation(new byte[32]), SpaceFixtures.Headers(CommitHeaders())));
+            VerifyAsync(Commit(), Encapsulation(new byte[32]), SpaceFixtures.Headers(CommitHeaders())));
         Assert.Contains("MAC does not match", ex.Message);
     }
 
@@ -83,15 +89,15 @@ public class SpaceMacTests
     {
         var headers = CommitHeaders();
         headers["atproto-space-commit"] = headers["atproto-space-commit"].Replace("3mwcj3b6uak2f", "3mwcj3b6uak2g");
-        await Assert.ThrowsAsync<SpaceMacException>(() => SpaceMac.VerifyCommitAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(headers)));
+        await Assert.ThrowsAsync<SpaceMacException>(() => VerifyAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(headers)));
     }
 
     [Fact]
     public async Task RejectsACommitThatDoesNotMatchTheHeader()
     {
         var c = Commit();
-        var other = new SpaceCommit(c.Ver, c.Repo, c.Space, "3mwcj3b6uak2g", c.Data);
-        var ex = await Assert.ThrowsAsync<SpaceMacException>(() => SpaceMac.VerifyCommitAsync(other, Encapsulation(), SpaceFixtures.Headers(CommitHeaders())));
+        var other = c with { Rev = "3mwcj3b6uak2g" };
+        var ex = await Assert.ThrowsAsync<SpaceMacException>(() => VerifyAsync(other, Encapsulation(), SpaceFixtures.Headers(CommitHeaders())));
         Assert.Contains("does not match its MAC", ex.Message);
     }
 
@@ -100,7 +106,7 @@ public class SpaceMacTests
     {
         var headers = CommitHeaders();
         headers["atproto-space-commit"] = headers["atproto-space-commit"].Replace(", ", ",   ");
-        await SpaceMac.VerifyCommitAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(headers));
+        await VerifyAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(headers));
     }
 
     [Theory]
@@ -110,8 +116,8 @@ public class SpaceMacTests
     public async Task AcceptsOtherParametersFromTheHost(string paramsFormat)
     {
         var signatureParams = string.Format(paramsFormat, Fixture.GetProperty("keyShare").GetString());
-        var headers = await SpaceMac.CreateCommitHeadersAsync(Commit(), signatureParams, "other", Encapsulation().SharedSecret);
-        await SpaceMac.VerifyCommitAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(headers));
+        var headers = await CreateAsync(Commit(), signatureParams, "other", Encapsulation().SharedSecret);
+        await VerifyAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(headers));
     }
 
     [Theory]
@@ -121,8 +127,8 @@ public class SpaceMacTests
     [InlineData("(\"atproto-space-record\";sf);tag=\"atproto-space-commit\"")]
     public async Task RejectsUnmetRequirements(string signatureParams)
     {
-        var headers = await SpaceMac.CreateCommitHeadersAsync(Commit(), signatureParams, "mac", Encapsulation().SharedSecret);
-        await Assert.ThrowsAsync<SpaceMacException>(() => SpaceMac.VerifyCommitAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(headers)));
+        var headers = await CreateAsync(Commit(), signatureParams, "mac", Encapsulation().SharedSecret);
+        await Assert.ThrowsAsync<SpaceMacException>(() => VerifyAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(headers)));
     }
 
     [Fact]
@@ -130,11 +136,11 @@ public class SpaceMacTests
     {
         var headers = CommitHeaders();
         headers.Remove("signature");
-        await Assert.ThrowsAsync<SpaceMacException>(() => SpaceMac.VerifyCommitAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(headers)));
+        await Assert.ThrowsAsync<SpaceMacException>(() => VerifyAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(headers)));
 
         headers = CommitHeaders();
         headers.Remove("atproto-space-commit");
-        await Assert.ThrowsAsync<SpaceMacException>(() => SpaceMac.VerifyCommitAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(headers)));
+        await Assert.ThrowsAsync<SpaceMacException>(() => VerifyAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(headers)));
     }
 
     [Fact]
@@ -142,7 +148,7 @@ public class SpaceMacTests
     {
         var record = Fixture.GetProperty("record");
         await Assert.ThrowsAsync<SpaceMacException>(() =>
-            SpaceMac.VerifyCommitAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(record.GetProperty("headers"))));
+            VerifyAsync(Commit(), Encapsulation(), SpaceFixtures.Headers(record.GetProperty("headers"))));
     }
 
     [Fact]

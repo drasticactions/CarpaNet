@@ -7,14 +7,11 @@ using CarpaNet.Spaces.Star;
 namespace CarpaNet.Spaces;
 
 /// <summary>
-/// A record of a space repo, read from its archive.
+/// An entry of a space repo archive: a record path and its DAG-CBOR bytes.
 /// </summary>
-public sealed class SpaceRepoRecord
+public sealed class SpaceArchiveEntry
 {
-    /// <summary>
-    /// Creates a record.
-    /// </summary>
-    public SpaceRepoRecord(string collection, string recordKey, ATCid cid, byte[] bytes, JsonElement value)
+    internal SpaceArchiveEntry(string collection, string recordKey, string cid, byte[] bytes, JsonElement value)
     {
         Collection = collection;
         RecordKey = recordKey;
@@ -23,25 +20,25 @@ public sealed class SpaceRepoRecord
         Value = value;
     }
 
-    /// <summary>Gets the collection NSID.</summary>
+    /// <summary>Gets the collection.</summary>
     public string Collection { get; }
 
     /// <summary>Gets the record key.</summary>
     public string RecordKey { get; }
 
-    /// <summary>Gets the record CID.</summary>
-    public ATCid Cid { get; }
+    /// <summary>Gets the CID of the bytes.</summary>
+    public string Cid { get; }
 
-    /// <summary>Gets the record's DAG-CBOR bytes.</summary>
+    /// <summary>Gets the DAG-CBOR bytes.</summary>
     public byte[] Bytes { get; }
 
-    /// <summary>Gets the record as JSON.</summary>
+    /// <summary>Gets the value as JSON, for deserializing into a generated type.</summary>
     public JsonElement Value { get; }
 }
 
 /// <summary>
-/// A space repo read from a STAR archive (<c>atproto-space-repo</c> profile). Its records are checked
-/// against the commit as they are read: all of them must be read before trusting any.
+/// A space repo archive (STAR, <c>atproto-space-repo</c> profile). Entries are checked against the metadata's
+/// <c>data</c> as they are read: all of them must be read before trusting any.
 /// </summary>
 public sealed class SpaceRepoArchive : IAsyncDisposable
 {
@@ -51,22 +48,41 @@ public sealed class SpaceRepoArchive : IAsyncDisposable
     public const string StarType = "atproto-space-repo";
 
     /// <summary>
+    /// The archive format version this package supports.
+    /// </summary>
+    public const long Version = 1;
+
+    /// <summary>
     /// The maximum size of a record's encoding.
     /// </summary>
     public const int MaxRecordSize = 1024 * 1024;
 
     private readonly StarReader _reader;
 
-    private SpaceRepoArchive(StarReader reader, SpaceCommit commit)
+    private SpaceRepoArchive(StarReader reader, long ver, string repo, string space, string rev, byte[] data)
     {
         _reader = reader;
-        Commit = commit;
+        Ver = ver;
+        Repo = repo;
+        Space = space;
+        Rev = rev;
+        Data = data;
     }
 
-    /// <summary>
-    /// Gets the repo commit from the archive's metadata. Not authenticated on its own.
-    /// </summary>
-    public SpaceCommit Commit { get; }
+    /// <summary>Gets the format version from the metadata.</summary>
+    public long Ver { get; }
+
+    /// <summary>Gets the repo DID from the metadata.</summary>
+    public string Repo { get; }
+
+    /// <summary>Gets the space URI from the metadata.</summary>
+    public string Space { get; }
+
+    /// <summary>Gets the revision from the metadata.</summary>
+    public string Rev { get; }
+
+    /// <summary>Gets the set hash digest from the metadata.</summary>
+    public byte[] Data { get; }
 
     internal static StarReadOptions Limits => new()
     {
@@ -76,7 +92,7 @@ public sealed class SpaceRepoArchive : IAsyncDisposable
     };
 
     /// <summary>
-    /// Opens a repo archive without authenticating its commit. Records are still checked against it.
+    /// Opens an archive. The metadata is not authenticated on its own; entries are still checked against it.
     /// </summary>
     /// <exception cref="SpaceRepoVerificationException">The archive is malformed.</exception>
     public static async Task<SpaceRepoArchive> OpenAsync(Stream star, bool leaveOpen = false, CancellationToken cancellationToken = default)
@@ -93,13 +109,40 @@ public sealed class SpaceRepoArchive : IAsyncDisposable
 
         try
         {
-            var commit = ParseMeta(reader.Meta);
-            if (commit.Ver != SpaceCommit.CurrentVersion)
+            var meta = reader.Meta;
+            long ver;
+            string repo;
+            string space;
+            string rev;
+            byte[] data;
+            try
             {
-                throw new SpaceRepoVerificationException($"unsupported commit version: {commit.Ver}");
+                if (meta.GetProperty("$type").GetString() != StarType)
+                {
+                    throw new FormatException($"$type must be {StarType}");
+                }
+
+                ver = meta.GetProperty("ver").GetInt64();
+                repo = meta.GetProperty("repo").GetString()!;
+                space = meta.GetProperty("space").GetString()!;
+                rev = meta.GetProperty("rev").GetString()!;
+                data = Bytes.FromBase64Lenient(meta.GetProperty("data").GetProperty("$bytes").GetString()!);
+                if (!ATSyntax.IsDid(repo) || !ATSpaceUri.TryParse(space, out _) || !ATSyntax.IsTid(rev))
+                {
+                    throw new FormatException("invalid metadata fields");
+                }
+            }
+            catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or FormatException)
+            {
+                throw new SpaceRepoVerificationException($"invalid repo metadata: {ex.Message}", ex);
             }
 
-            return new SpaceRepoArchive(reader, commit);
+            if (ver != Version)
+            {
+                throw new SpaceRepoVerificationException($"unsupported commit version: {ver}");
+            }
+
+            return new SpaceRepoArchive(reader, ver, repo, space, rev, data);
         }
         catch
         {
@@ -109,26 +152,26 @@ public sealed class SpaceRepoArchive : IAsyncDisposable
     }
 
     /// <summary>
-    /// Reads every record and returns them once the repo matches its commit.
+    /// Reads every entry and returns them once they match the metadata's <c>data</c>.
     /// </summary>
-    public async Task<IReadOnlyList<SpaceRepoRecord>> ReadAllAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SpaceArchiveEntry>> ReadAllAsync(CancellationToken cancellationToken = default)
     {
-        var records = new List<SpaceRepoRecord>();
-        await foreach (var record in ReadRecordsAsync(cancellationToken).ConfigureAwait(false))
+        var entries = new List<SpaceArchiveEntry>();
+        await foreach (var entry in ReadEntriesAsync(cancellationToken).ConfigureAwait(false))
         {
-            records.Add(record);
+            entries.Add(entry);
         }
 
-        return records;
+        return entries;
     }
 
     /// <summary>
-    /// Streams the records. Throws once the archive ends if the records do not match the commit.
+    /// Streams the entries. Throws once the archive ends if they do not match the metadata's <c>data</c>.
     /// </summary>
-    /// <exception cref="SpaceRepoVerificationException">A record is malformed or out of order, or the records do not match the commit.</exception>
-    public async IAsyncEnumerable<SpaceRepoRecord> ReadRecordsAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
+    /// <exception cref="SpaceRepoVerificationException">An entry is malformed or out of order, or the entries do not match.</exception>
+    public async IAsyncEnumerable<SpaceArchiveEntry> ReadEntriesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var repo = new RepoCommit();
+        var hash = new LtHash();
         byte[]? prevKey = null;
 
         await using var pairs = ReadPairsAsync(cancellationToken).GetAsyncEnumerator(cancellationToken);
@@ -138,7 +181,7 @@ public sealed class SpaceRepoArchive : IAsyncDisposable
             var path = Encoding.UTF8.GetString(pair.Key);
             var (collection, rkey) = ParseRecordPath(path);
 
-            if (prevKey != null && Internal.Bytes.Compare(pair.Key, prevKey) <= 0)
+            if (prevKey != null && Bytes.Compare(pair.Key, prevKey) <= 0)
             {
                 throw new SpaceRepoVerificationException($"records out of order at {path}");
             }
@@ -160,12 +203,12 @@ public sealed class SpaceRepoArchive : IAsyncDisposable
                 throw new SpaceRepoVerificationException($"invalid record cbor at {path}", ex);
             }
 
-            var cid = Drisl.CidForBytes(pair.Value);
-            repo.Add(collection, rkey, cid);
-            yield return new SpaceRepoRecord(collection, rkey, cid, pair.Value, value);
+            var cid = Drisl.CidForBytes(pair.Value).Value;
+            hash.AddRecord(collection, rkey, cid);
+            yield return new SpaceArchiveEntry(collection, rkey, cid, pair.Value, value);
         }
 
-        if (!repo.Matches(Commit))
+        if (!hash.Matches(Data))
         {
             throw new SpaceRepoVerificationException("records do not match the commit data");
         }
@@ -221,38 +264,5 @@ public sealed class SpaceRepoArchive : IAsyncDisposable
 
             yield return pair;
         }
-    }
-
-    internal static SpaceCommit ParseMeta(JsonElement meta)
-    {
-        try
-        {
-            if (meta.GetProperty("$type").GetString() != StarType)
-            {
-                throw new SpaceRepoVerificationException($"invalid repo metadata: $type must be {StarType}");
-            }
-
-            return ParseCommit(meta);
-        }
-        catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or FormatException)
-        {
-            throw new SpaceRepoVerificationException($"invalid repo metadata: {ex.Message}", ex);
-        }
-    }
-
-    // Reads com.atproto.space.defs#commit from its JSON form
-    internal static SpaceCommit ParseCommit(JsonElement value)
-    {
-        var ver = value.GetProperty("ver").GetInt64();
-        var repo = value.GetProperty("repo").GetString()!;
-        var space = value.GetProperty("space").GetString()!;
-        var rev = value.GetProperty("rev").GetString()!;
-        var data = Internal.Bytes.FromBase64Lenient(value.GetProperty("data").GetProperty("$bytes").GetString()!);
-        if (!ATSyntax.IsDid(repo) || !ATSpaceUri.TryParse(space, out _) || !ATSyntax.IsTid(rev))
-        {
-            throw new FormatException("invalid commit fields");
-        }
-
-        return new SpaceCommit(ver, repo, space, rev, data);
     }
 }
