@@ -89,6 +89,12 @@ public sealed class SpaceToken
     public string? ConfirmationKeyId { get; }
 
     /// <summary>
+    /// Whether the token has expired, allowing <see cref="ClockSkewSeconds"/> of clock skew.
+    /// </summary>
+    public bool IsExpired(DateTimeOffset? now = null) =>
+        (now ?? DateTimeOffset.UtcNow).ToUnixTimeSeconds() - ClockSkewSeconds >= ExpiresAt;
+
+    /// <summary>
     /// The audience of a delegation token or client attestation for a space host.
     /// </summary>
     public static string SpaceHostAudience(string spaceDid) => $"{spaceDid}#atproto_pds";

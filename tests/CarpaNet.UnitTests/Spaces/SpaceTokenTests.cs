@@ -104,4 +104,22 @@ public class SpaceTokenTests
         var expectedKeys = Fixture.GetProperty("unsignedAttestation").GetProperty("payloadKeys").EnumerateArray().Select(x => x.GetString()).ToArray();
         Assert.Equal(expectedKeys, keys);
     }
+
+    [Fact]
+    public void ChecksExpiryWithClockSkew()
+    {
+        var token = SpaceToken.Parse(SpaceTokenType.Credential, Fixture.GetProperty("credential").GetProperty("jwt").GetString()!);
+        var exp = DateTimeOffset.FromUnixTimeSeconds(token.ExpiresAt);
+        Assert.False(token.IsExpired(exp.AddSeconds(-10)));
+        Assert.False(token.IsExpired(exp.AddSeconds(4)));
+        Assert.True(token.IsExpired(exp.AddSeconds(5)));
+    }
+
+    [Fact]
+    public async Task RejectsAnExpiredCredential()
+    {
+        var key = await SpaceKeyPair.GenerateAsync();
+        var ex = Assert.Throws<SpaceTokenException>(() => SpaceCredential.Parse(FakeSpaceNetwork.CreateCredential(key.DidKey, 600, issuedAgo: 700), key));
+        Assert.Equal("JwtExpired", ex.Code);
+    }
 }

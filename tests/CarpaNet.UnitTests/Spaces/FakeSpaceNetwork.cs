@@ -147,9 +147,9 @@ internal sealed class FakeSpaceNetwork
         return doc;
     }
 
-    public static string CreateCredential(string keyId, long lifetime = 600)
+    public static string CreateCredential(string keyId, long lifetime = 600, long issuedAgo = 0)
     {
-        var iat = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var iat = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - issuedAgo;
         var header = """{"alg":"ES256","typ":"atproto-space-credential+jwt","kid":"#atproto"}""";
         var payload = $$$"""{"iss":"{{{Authority}}}","sub":"{{{Space.Value}}}","iat":{{{iat}}},"exp":{{{iat + lifetime}}},"jti":"{{{Guid.NewGuid():N}}}","cnf":{"kid":"{{{keyId}}}"}}""";
         return $"{Bytes.ToBase64Url(Encoding.UTF8.GetBytes(header))}.{Bytes.ToBase64Url(Encoding.UTF8.GetBytes(payload))}.c2ln";

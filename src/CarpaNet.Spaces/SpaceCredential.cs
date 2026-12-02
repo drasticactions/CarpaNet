@@ -47,10 +47,15 @@ public sealed class SpaceCredential
     /// <summary>
     /// Parses a credential and checks that it is bound to <paramref name="key"/>.
     /// </summary>
-    /// <exception cref="SpaceTokenException">The token is not a space credential bound to the key.</exception>
+    /// <exception cref="SpaceTokenException">The token is not an unexpired space credential bound to the key.</exception>
     public static SpaceCredential Parse(string token, SpaceKeyPair key, string? spaceRev = null)
     {
         var parsed = SpaceToken.Parse(SpaceTokenType.Credential, token);
+        if (parsed.IsExpired())
+        {
+            throw new SpaceTokenException("token expired", "JwtExpired");
+        }
+
         if (parsed.ConfirmationKeyId != key.DidKey)
         {
             throw new SpaceTokenException("space credential is not bound to the requested key", "BadJwtCnf");
