@@ -120,13 +120,18 @@ public static class CborContextGenerator
             var globalPropType = ResolveToGlobalType(propType);
 
             // Generate CborPropertyInfo with appropriate getter/setter for nullable handling
+            var presenceCheck = false;
             if (isNullable && isValueType && !propType.EndsWith("?"))
             {
-                // Nullable value type: use non-nullable for CborPropertyInfo, getter uses GetValueOrDefault
+                // Nullable value type: non-nullable for CborPropertyInfo, with a null read kept as null
                 sb.AppendLine($"new CarpaNet.Cbor.CborPropertyInfo<{globalType}, {globalPropType}>(");
                 sb.AppendLine($"    \"{jsonName}\",");
                 sb.AppendLine($"    obj => obj.{propName}.GetValueOrDefault(),");
-                sb.AppendLine($"    (obj, val) => obj.{propName} = val,");
+                // For the AT structs a default value is an explicit null read back
+                sb.AppendLine(propType.StartsWith("CarpaNet.AT")
+                    ? $"    (obj, val) => obj.{propName} = global::System.Collections.Generic.EqualityComparer<{globalPropType}>.Default.Equals(val, default) ? ({globalPropType}?)null : val,"
+                    : $"    (obj, val) => obj.{propName} = val,");
+                presenceCheck = !isRequired;
             }
             else if (isNullable && IsReferenceType(propType))
             {
@@ -160,9 +165,15 @@ public static class CborContextGenerator
             {
                 sb.AppendLine("    _ => true)");
             }
+            else if (isNullable && isValueType && presenceCheck)
+            {
+                // An unset optional value is left out rather than written as null
+                sb.AppendLine("    _ => true,");
+                sb.AppendLine($"    obj => obj.{propName} != null)");
+            }
             else if (isNullable && isValueType)
             {
-                sb.AppendLine("    _ => true)");
+                sb.AppendLine("    val => val != null)");
             }
             else
             {
@@ -615,6 +626,7 @@ public static class CborContextGenerator
             {
                 "datetime" => "System.DateTimeOffset",
                 "at-uri" => "CarpaNet.ATUri",
+                "space-ref" => "CarpaNet.ATSpaceUri",
                 "did" => "CarpaNet.ATDid",
                 "handle" => "CarpaNet.ATHandle",
                 "at-identifier" => "CarpaNet.ATIdentifier",
@@ -939,6 +951,7 @@ public static class CborContextGenerator
         {
             "datetime" => "new CarpaNet.Cbor.Converters.DateTimeOffsetCborConverter()",
             "at-uri" => "new CarpaNet.Cbor.Converters.ATUriCborConverter()",
+            "space-ref" => "new CarpaNet.Cbor.Converters.ATSpaceUriCborConverter()",
             "did" => "new CarpaNet.Cbor.Converters.ATDidCborConverter()",
             "handle" => "new CarpaNet.Cbor.Converters.ATHandleCborConverter()",
             "at-identifier" => "new CarpaNet.Cbor.Converters.ATIdentifierCborConverter()",

@@ -62,6 +62,13 @@ public sealed class LexiconDefinition
     [JsonPropertyName("record")]
     public LexiconDefinition? Record { get; set; }
 
+    // Space-specific
+    [JsonPropertyName("title")]
+    public string? Title { get; set; }
+
+    [JsonPropertyName("collections")]
+    public List<string>? Collections { get; set; }
+
     // Object-specific
     [JsonPropertyName("properties")]
     public Dictionary<string, LexiconDefinition>? Properties { get; set; }

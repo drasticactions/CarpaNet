@@ -11,22 +11,15 @@ namespace BSkyOAuth;
 public class AppDelegate : UIApplicationDelegate
 {
     /// <inheritdoc/>
-    public override UIWindow? Window
+    public override bool FinishedLaunching(UIApplication application, NSDictionary? launchOptions)
     {
-        get;
-        set;
+        // The window is created per scene in SceneDelegate
+        return true;
     }
 
     /// <inheritdoc/>
-    public override bool FinishedLaunching(UIApplication application, NSDictionary launchOptions)
+    public override UISceneConfiguration GetConfiguration(UIApplication application, UISceneSession connectingSceneSession, UISceneConnectionOptions options)
     {
-        this.Window = new UIWindow(UIScreen.MainScreen.Bounds);
-
-        var vc = new LoginViewController();
-        this.Window.RootViewController = vc;
-
-        this.Window.MakeKeyAndVisible();
-
-        return true;
+        return new UISceneConfiguration("Default Configuration", connectingSceneSession.Role);
     }
 }

@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "author": {
+        "d": "0101010101010101010101010101010101010101010101010101010101010101",
+        "x": "6ff03b949241ce1dadd43519e6960e0a85b41a69a05c328103aa2bce1594ca16",
+        "y": "3c4f753a55bf01dc53f6c0b0c7eee78b40c6ff7d25a96e2282b989cef71c144a",
+        "didKey": "did:key:zDnaeXxvmFHMHjqgQTbadpWG7gPHwnga1i7SMwxrV2BSdUjAD"
+      },
+      "ephemeral": {
+        "d": "0202020202020202020202020202020202020202020202020202020202020202",
+        "x": "550f471003f3df97c3df506ac797f6721fb1a1fb7b8f6f83d224498a65c88e24",
+        "y": "136093d7012e509a73715cbd0b00a3cc0ff4b5c01b3ffa196ab1fb327036b8e6",
+        "didKey": "did:key:zDnaeWA1DFehB4iXcQeiDJzcZK3x2cYW1DdJX97edtzfPCt75"
+      },
+      "keyShare": "did:key:zDnaeWA1DFehB4iXcQeiDJzcZK3x2cYW1DdJX97edtzfPCt75",
+      "sharedSecret": "e1ac231625fe9ef325cadc683e2c6d4a7b1f61d67f87a5563aae0e15038deb11"
+    },
+    {
+      "author": {
+        "d": "0303030303030303030303030303030303030303030303030303030303030303",
+        "x": "591ab771ebbcfd6d9cb9094d106528add1a69d44c2c1f627f089ec58b9c61adf",
+        "y": "9f4e6abf0d045c0c693a3c68ad7c97ca72be64def4a26fecd263dd98a92780f0",
+        "didKey": "did:key:zDnaeWRnxcDzEYRYfNJiFvmoavvHjubE8M6vSfrn8TUsgmcCe"
+      },
+      "ephemeral": {
+        "d": "0404040404040404040404040404040404040404040404040404040404040404",
+        "x": "73103ec30b3ccf57daae08e93534aef144a35940cf6bbba12a0cf7cbd5d65a64",
+        "y": "d82c8c99e9d3c45f9245ba9b27982c9aea8ec1db94b19c44795942c0eb22aa32",
+        "didKey": "did:key:zDnaeYB8JHBPw4ZAM2wGepVqPKZ1AjkzeAK1SqWwiK79mL7Fh"
+      },
+      "keyShare": "did:key:zDnaeYB8JHBPw4ZAM2wGepVqPKZ1AjkzeAK1SqWwiK79mL7Fh",
+      "sharedSecret": "b8c75f20d5d013db2ccf393aafaabb37ab937314d334bf500ad558007c6b4937"
+    },
+    {
+      "author": {
+        "d": "1111111111111111111111111111111111111111111111111111111111111111",
+        "x": "0217e617f0b6443928278f96999e69a23a4f2c152bdf6d6cdf66e5b80282d4ed",
+        "y": "194a7debcb97712d2dda3ca85aa8765a56f45fc758599652f2897c65306e5794",
+        "didKey": "did:key:zDnaeQa8zprPhHA7Yuxcgc2Uh6XNQgaKjmFZE4EaA9fk5svmJ"
+      },
+      "ephemeral": {
+        "d": "2222222222222222222222222222222222222222222222222222222222222222",
+        "x": "d65a93977caa3d1b081852ff57a79e465f1660577304baead505dd3a48589cf3",
+        "y": "50185e895372df6221ea3a137557e473fddb6755f05bd507c3c533fce9c91285",
+        "didKey": "did:key:zDnaex62me84JZnkEzmeYRa8FCLNe7y1asoSwBMK26GBYpL7c"
+      },
+      "keyShare": "did:key:zDnaex62me84JZnkEzmeYRa8FCLNe7y1asoSwBMK26GBYpL7c",
+      "sharedSecret": "19ac581c03a25905d77bbcad0b8f9b3eca96089a62b7e7d2984a502a913516d1"
+    }
+  ]
+}

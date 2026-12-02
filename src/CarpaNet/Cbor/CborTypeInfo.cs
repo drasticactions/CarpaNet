@@ -309,6 +309,7 @@ public sealed class CborPropertyInfo<TObject, TProperty> : CborPropertyInfo<TObj
     private readonly Func<TObject, TProperty> _getter;
     private readonly Action<TObject, TProperty> _setter;
     private readonly Func<TProperty, bool> _shouldSerialize;
+    private readonly Func<TObject, bool>? _isPresent;
     private readonly CborTypeInfo<TProperty>? _typeInfo;
     private readonly ICborTypeConverter<TProperty>? _converter;
 
@@ -320,13 +321,15 @@ public sealed class CborPropertyInfo<TObject, TProperty> : CborPropertyInfo<TObj
         Func<TObject, TProperty> getter,
         Action<TObject, TProperty> setter,
         CborTypeInfo<TProperty> typeInfo,
-        Func<TProperty, bool>? shouldSerialize = null)
+        Func<TProperty, bool>? shouldSerialize = null,
+        Func<TObject, bool>? isPresent = null)
     {
         _name = name ?? throw new ArgumentNullException(nameof(name));
         _getter = getter ?? throw new ArgumentNullException(nameof(getter));
         _setter = setter ?? throw new ArgumentNullException(nameof(setter));
         _typeInfo = typeInfo ?? throw new ArgumentNullException(nameof(typeInfo));
         _shouldSerialize = shouldSerialize ?? DefaultShouldSerialize;
+        _isPresent = isPresent;
     }
 
     /// <summary>
@@ -337,13 +340,15 @@ public sealed class CborPropertyInfo<TObject, TProperty> : CborPropertyInfo<TObj
         Func<TObject, TProperty> getter,
         Action<TObject, TProperty> setter,
         ICborTypeConverter<TProperty> converter,
-        Func<TProperty, bool>? shouldSerialize = null)
+        Func<TProperty, bool>? shouldSerialize = null,
+        Func<TObject, bool>? isPresent = null)
     {
         _name = name ?? throw new ArgumentNullException(nameof(name));
         _getter = getter ?? throw new ArgumentNullException(nameof(getter));
         _setter = setter ?? throw new ArgumentNullException(nameof(setter));
         _converter = converter ?? throw new ArgumentNullException(nameof(converter));
         _shouldSerialize = shouldSerialize ?? DefaultShouldSerialize;
+        _isPresent = isPresent;
     }
 
     /// <inheritdoc/>
@@ -390,6 +395,11 @@ public sealed class CborPropertyInfo<TObject, TProperty> : CborPropertyInfo<TObj
     /// <inheritdoc/>
     public override bool ShouldSerialize(TObject obj)
     {
+        if (_isPresent != null && !_isPresent(obj))
+        {
+            return false;
+        }
+
         var value = _getter(obj);
         return _shouldSerialize(value);
     }

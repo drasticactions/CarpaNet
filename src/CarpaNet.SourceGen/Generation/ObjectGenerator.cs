@@ -303,6 +303,7 @@ public static class ObjectGenerator
         {
             "at-identifier" => "CarpaNet.ATIdentifier",
             "at-uri" => "CarpaNet.ATUri",
+            "space-ref" => "CarpaNet.ATSpaceUri",
             "cid" => "string",
             "datetime" => "System.DateTimeOffset",
             "did" => "CarpaNet.ATDid",

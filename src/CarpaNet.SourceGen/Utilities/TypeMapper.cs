@@ -49,6 +49,7 @@ public static class TypeMapper
         {
             "at-identifier" => "CarpaNet.ATIdentifier",
             "at-uri" => "CarpaNet.ATUri",
+            "space-ref" => "CarpaNet.ATSpaceUri",
             "cid" => "string",
             "datetime" => "System.DateTimeOffset",
             "did" => "CarpaNet.ATDid",

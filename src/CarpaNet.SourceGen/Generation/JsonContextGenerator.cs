@@ -486,6 +486,7 @@ public static class JsonContextGenerator
                 "datetime" => "System.DateTimeOffset",
                 "uri" => "string",
                 "at-uri" => "CarpaNet.ATUri",
+                "space-ref" => "CarpaNet.ATSpaceUri",
                 "did" => "CarpaNet.ATDid",
                 "handle" => "CarpaNet.ATHandle",
                 "at-identifier" => "CarpaNet.ATIdentifier",
@@ -717,7 +718,6 @@ public static class JsonContextGenerator
         ["long"] = "Int64Converter",
         ["bool"] = "BooleanConverter",
         ["int"] = "Int32Converter",
-        ["byte[]"] = "ByteArrayConverter",
         ["System.Text.Json.JsonElement"] = "JsonElementConverter",
     };
 
@@ -727,9 +727,13 @@ public static class JsonContextGenerator
         ["CarpaNet.ATDid"] = "CarpaNet.ATDidJsonConverter",
         ["CarpaNet.ATHandle"] = "CarpaNet.ATHandleJsonConverter",
         ["CarpaNet.ATUri"] = "CarpaNet.ATUriJsonConverter",
+        ["CarpaNet.ATSpaceUri"] = "CarpaNet.ATSpaceUriJsonConverter",
         ["CarpaNet.ATIdentifier"] = "CarpaNet.ATIdentifierJsonConverter",
         ["CarpaNet.ATCid"] = "CarpaNet.ATCidJsonConverter",
         ["CarpaNet.ATBlob"] = "CarpaNet.ATBlobJsonConverter",
+
+        // atproto bytes are written as {"$bytes": "<base64>"}, not a bare base64 string
+        ["byte[]"] = "CarpaNet.ATBytesJsonConverter",
 
         // atproto datetimes are written as YYYY-MM-DDTHH:mm:ss.sssZ, not the round-trip "O" format
         ["System.DateTimeOffset"] = "CarpaNet.ATDateTimeJsonConverter",

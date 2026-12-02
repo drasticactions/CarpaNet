@@ -87,7 +87,7 @@ internal sealed class ScopeStringSyntax
     /// <summary>
     /// Whether every named parameter key is one of the allowed keys.
     /// </summary>
-    public bool HasOnlyKeys(string key1, string? key2 = null)
+    public bool HasOnlyKeys(params string[] keys)
     {
         if (_params == null)
         {
@@ -96,8 +96,7 @@ internal sealed class ScopeStringSyntax
 
         foreach (var kvp in _params)
         {
-            if (!string.Equals(kvp.Key, key1, StringComparison.Ordinal) &&
-                !string.Equals(kvp.Key, key2, StringComparison.Ordinal))
+            if (Array.IndexOf(keys, kvp.Key) < 0)
             {
                 return false;
             }

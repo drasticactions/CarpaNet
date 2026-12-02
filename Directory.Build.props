@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <NoWarn>$(NoWarn);SA1001;SA1208;SA0001;NU5104;NU1507</NoWarn>
-    <GitVersionTargetFramework>net8.0</GitVersionTargetFramework>
+    <GitVersion_CommandLineArguments>--telemetry-opt-out</GitVersion_CommandLineArguments>
   </PropertyGroup>
 
   <PropertyGroup>

@@ -11,6 +11,12 @@ public sealed class ATCidCborConverter : CborTypeConverter<ATCid>
     /// <inheritdoc/>
     public override ATCid ReadTyped(ref DagCborReader reader)
     {
+        if (reader.PeekState() == CborReaderState.Null)
+        {
+            reader.ReadNull();
+            return default;
+        }
+
         var state = reader.PeekState();
 
         // Null CID (e.g. for deletion ops where CID is not present)
@@ -98,6 +104,12 @@ public sealed class ATDidCborConverter : CborTypeConverter<ATDid>
     /// <inheritdoc/>
     public override ATDid ReadTyped(ref DagCborReader reader)
     {
+        if (reader.PeekState() == CborReaderState.Null)
+        {
+            reader.ReadNull();
+            return default;
+        }
+
         var value = reader.ReadTextString();
         return new ATDid(value);
     }
@@ -163,6 +175,12 @@ public sealed class ATHandleCborConverter : CborTypeConverter<ATHandle>
     /// <inheritdoc/>
     public override ATHandle ReadTyped(ref DagCborReader reader)
     {
+        if (reader.PeekState() == CborReaderState.Null)
+        {
+            reader.ReadNull();
+            return default;
+        }
+
         var value = reader.ReadTextString();
         return new ATHandle(value);
     }
@@ -228,12 +246,50 @@ public sealed class ATUriCborConverter : CborTypeConverter<ATUri>
     /// <inheritdoc/>
     public override ATUri ReadTyped(ref DagCborReader reader)
     {
+        if (reader.PeekState() == CborReaderState.Null)
+        {
+            reader.ReadNull();
+            return default;
+        }
+
         var value = reader.ReadTextString();
         return new ATUri(value);
     }
 
     /// <inheritdoc/>
     public override void WriteTyped(ref DagCborWriter writer, ATUri value)
+    {
+        if (value.Value == null)
+        {
+            writer.WriteNull();
+        }
+        else
+        {
+            writer.WriteTextString(value.Value);
+        }
+    }
+}
+
+/// <summary>
+/// CBOR converter for ATSpaceUri values.
+/// </summary>
+public sealed class ATSpaceUriCborConverter : CborTypeConverter<ATSpaceUri>
+{
+    /// <inheritdoc/>
+    public override ATSpaceUri ReadTyped(ref DagCborReader reader)
+    {
+        if (reader.PeekState() == CborReaderState.Null)
+        {
+            reader.ReadNull();
+            return default;
+        }
+
+        var value = reader.ReadTextString();
+        return ATSpaceUri.TryParse(value, out var uri) ? uri : throw new FormatException($"Invalid space URI: '{value}'");
+    }
+
+    /// <inheritdoc/>
+    public override void WriteTyped(ref DagCborWriter writer, ATSpaceUri value)
     {
         if (value.Value == null)
         {
@@ -293,6 +349,12 @@ public sealed class ATIdentifierCborConverter : CborTypeConverter<ATIdentifier>
     /// <inheritdoc/>
     public override ATIdentifier ReadTyped(ref DagCborReader reader)
     {
+        if (reader.PeekState() == CborReaderState.Null)
+        {
+            reader.ReadNull();
+            return default;
+        }
+
         var value = reader.ReadTextString();
         return new ATIdentifier(value);
     }

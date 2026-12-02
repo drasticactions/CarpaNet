@@ -160,7 +160,7 @@ public static class ApiGenerator
                     }
                 }
                 // AT Protocol identifier formats map to reference types with ToString()
-                else if (format == "at-identifier" || format == "at-uri" || format == "did" || format == "handle")
+                else if (format == "at-identifier" || format == "at-uri" || format == "space-ref" || format == "did" || format == "handle")
                 {
                     if (isRequired)
                     {

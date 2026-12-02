@@ -1,0 +1,73 @@
+{
+  "repo": {
+    "star": "KmwBAKcBpmNyZXZtM213Y2ozYjZ1YWsyZmN2ZXIBZGRhdGFYILIEiOf5+E7mvH5HRGCG9Y81zJ0VaGvDFvnYqb1UpZN/ZHJlcG9tZGlkOnBsYzphbGljZWUkdHlwZXJhdHByb3RvLXNwYWNlLXJlcG9lc3BhY2V4NGF0OnNwYWNlL2RpZDpwbGM6YXV0aG9yaXR5L2NvbS5leGFtcGxlLmZvcnVtL2dlbmVyYWwBHmNvbS5leGFtcGxlLnBvc3QvM2p1aTdrZDU0emgyeSOiZHRleHRlZmlyc3RlJHR5cGVwY29tLmV4YW1wbGUucG9zdAEeY29tLmV4YW1wbGUucG9zdC8zanVpN2tkNTR6aDJ6LqNkdGFnc4JhYWFiZHRleHRmc2Vjb25kZSR0eXBlcGNvbS5leGFtcGxlLnBvc3QBGmNvbS5leGFtcGxlLnRocmVhZC9nZW5lcmFsK6NkZGF0YUIJCGUkdHlwZXJjb20uZXhhbXBsZS50aHJlYWRldGl0bGViaGkA",
+    "commit": {
+      "ver": 1,
+      "repo": "did:plc:alice",
+      "space": "at:space/did:plc:authority/com.example.forum/general",
+      "rev": "3mwcj3b6uak2f",
+      "data": "b20488e7f9f84ee6bc7e47446086f58f35cc9d15686bc316f9d8a9bd54a5937f"
+    },
+    "state": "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",
+    "records": [
+      {
+        "collection": "com.example.post",
+        "rkey": "3jui7kd54zh2y",
+        "cid": "bafyreihtk4vh7vfupnk2ad5q2yceepsqftci5vija3tsrtuuga7shg56eu",
+        "value": {
+          "text": "first",
+          "$type": "com.example.post"
+        }
+      },
+      {
+        "collection": "com.example.post",
+        "rkey": "3jui7kd54zh2z",
+        "cid": "bafyreifhazq2sg5cifc7fd3frmav4f3iknowde77o7crgdfdnfg7k6apsa",
+        "value": {
+          "tags": [
+            "a",
+            "b"
+          ],
+          "text": "second",
+          "$type": "com.example.post"
+        }
+      },
+      {
+        "collection": "com.example.thread",
+        "rkey": "general",
+        "cid": "bafyreihowavjhreem7tzkj6mll3dlhpnuxropzvcfghfeyeuk64tvmy3pe",
+        "value": {
+          "data": {
+            "$bytes": "CQg"
+          },
+          "$type": "com.example.thread",
+          "title": "hi"
+        }
+      }
+    ]
+  },
+  "emptyRepo": {
+    "star": "KmwBAKcBpmNyZXZtM213Y2ozYjZ1YWsyZmN2ZXIBZGRhdGFYIOWgCqmZGsil7jEJhE2EpVWDvSBXKtP/zUJ5Lzw2sYOtZHJlcG9tZGlkOnBsYzphbGljZWUkdHlwZXJhdHByb3RvLXNwYWNlLXJlcG9lc3BhY2V4NGF0OnNwYWNlL2RpZDpwbGM6YXV0aG9yaXR5L2NvbS5leGFtcGxlLmZvcnVtL2dlbmVyYWwA",
+    "commit": {
+      "ver": 1,
+      "repo": "did:plc:alice",
+      "space": "at:space/did:plc:authority/com.example.forum/general",
+      "rev": "3mwcj3b6uak2f",
+      "data": "e5a00aa9991ac8a5ee3109844d84a55583bd20572ad3ffcd42792f3c36b183ad"
+    }
+  },
+  "generic": {
+    "star": "KmwBABuiYW4BZSR0eXBlcGNvbS5leGFtcGxlLnRlc3QBAQHIAQcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHAQFrAAA=",
+    "metaType": "com.example.test",
+    "pairs": [
+      {
+        "key": "01",
+        "valueLength": 200
+      },
+      {
+        "key": "6b",
+        "valueLength": 0
+      }
+    ]
+  }
+}

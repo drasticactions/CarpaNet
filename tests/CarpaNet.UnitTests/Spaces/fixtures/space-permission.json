@@ -1,0 +1,827 @@
+{
+  "parse": [
+    {
+      "input": "space:com.example.forum",
+      "output": "space:com.example.forum"
+    },
+    {
+      "input": "space:com.example.forum?authority=*",
+      "output": "space:com.example.forum?authority=*"
+    },
+    {
+      "input": "space:com.example.forum?authority=*&action=read",
+      "output": "space:com.example.forum?authority=*&action=read"
+    },
+    {
+      "input": "space:com.example.forum?authority=*&action=read_self",
+      "output": "space:com.example.forum?authority=*&action=read_self"
+    },
+    {
+      "input": "space:*?authority=*&action=read_self",
+      "output": "space:*?authority=*&action=read_self"
+    },
+    {
+      "input": "space:com.example.forum?authority=did:plc:owner&skey=default&action=read",
+      "output": "space:com.example.forum?authority=did:plc:owner&skey=default&action=read"
+    },
+    {
+      "input": "space:com.example.forum?collection=com.example.b&collection=com.example.a",
+      "output": "space:com.example.forum?collection=com.example.a&collection=com.example.b"
+    },
+    {
+      "input": "space:com.example.forum?collection=com.example.a&collection=*",
+      "output": "space:com.example.forum?collection=*"
+    },
+    {
+      "input": "space:com.example.forum?action=delete&action=create",
+      "output": "space:com.example.forum?action=create&action=delete"
+    },
+    {
+      "input": "space:com.example.forum?action=read&action=read_self",
+      "output": "space:com.example.forum?action=read_self&action=read"
+    },
+    {
+      "input": "space:com.example.forum?manage=update&manage=create",
+      "output": "space:com.example.forum?manage=create&manage=update"
+    },
+    {
+      "input": "space:com.example.forum?authority=self&skey=*",
+      "output": "space:com.example.forum"
+    },
+    {
+      "input": "space:?authority=*",
+      "output": null
+    },
+    {
+      "input": "space:notansid",
+      "output": null
+    },
+    {
+      "input": "space:com.example.forum?action=write",
+      "output": null
+    },
+    {
+      "input": "space:com.example.forum?authority=alice.test",
+      "output": null
+    },
+    {
+      "input": "space:com.example.forum?skey=a/b",
+      "output": null
+    },
+    {
+      "input": "space:com.example.forum?unknown=1",
+      "output": null
+    },
+    {
+      "input": "space:com.example.forum?spaceType=com.example.other",
+      "output": null
+    },
+    {
+      "input": "space?spaceType=com.example.forum&authority=*",
+      "output": "space:com.example.forum?authority=*"
+    },
+    {
+      "input": "repo:com.example.forum",
+      "output": null
+    }
+  ],
+  "matches": [
+    {
+      "scope": "space:com.example.forum",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read_self"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "com.example.post"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "*"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "delete",
+        "collection": "com.example.post"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "manage": "update"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:other",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum",
+      "target": {
+        "spaceType": "com.example.other",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "other",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=*",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=*",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read_self"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=*",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "com.example.post"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=*",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "*"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=*",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "delete",
+        "collection": "com.example.post"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=*",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "manage": "update"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=*",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:other",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=*",
+      "target": {
+        "spaceType": "com.example.other",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=*",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "other",
+        "action": "read"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=*&action=read_self",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=*&action=read_self",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read_self"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=*&action=read_self",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "com.example.post"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=*&action=read_self",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "*"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=*&action=read_self",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "delete",
+        "collection": "com.example.post"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=*&action=read_self",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "manage": "update"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=*&action=read_self",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:other",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=*&action=read_self",
+      "target": {
+        "spaceType": "com.example.other",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=*&action=read_self",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "other",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=com.example.post",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=com.example.post",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read_self"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=com.example.post",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "com.example.post"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=com.example.post",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "*"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=com.example.post",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "delete",
+        "collection": "com.example.post"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=com.example.post",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "manage": "update"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=com.example.post",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:other",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=com.example.post",
+      "target": {
+        "spaceType": "com.example.other",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=com.example.post",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "other",
+        "action": "read"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=*&action=create",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=*&action=create",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read_self"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=*&action=create",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "com.example.post"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=*&action=create",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "*"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=*&action=create",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "delete",
+        "collection": "com.example.post"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=*&action=create",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "manage": "update"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=*&action=create",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:other",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=*&action=create",
+      "target": {
+        "spaceType": "com.example.other",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&collection=*&action=create",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "other",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:*?authority=*&skey=default&action=read",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:*?authority=*&skey=default&action=read",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read_self"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:*?authority=*&skey=default&action=read",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "com.example.post"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:*?authority=*&skey=default&action=read",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "*"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:*?authority=*&skey=default&action=read",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "delete",
+        "collection": "com.example.post"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:*?authority=*&skey=default&action=read",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "manage": "update"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:*?authority=*&skey=default&action=read",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:other",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:*?authority=*&skey=default&action=read",
+      "target": {
+        "spaceType": "com.example.other",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:*?authority=*&skey=default&action=read",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "other",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&manage=update",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&manage=update",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read_self"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&manage=update",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "com.example.post"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&manage=update",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "*"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&manage=update",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "delete",
+        "collection": "com.example.post"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&manage=update",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "manage": "update"
+      },
+      "expected": true
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&manage=update",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:other",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&manage=update",
+      "target": {
+        "spaceType": "com.example.other",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "expected": false
+    },
+    {
+      "scope": "space:com.example.forum?authority=did:plc:owner&manage=update",
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "other",
+        "action": "read"
+      },
+      "expected": true
+    }
+  ],
+  "needed": [
+    {
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "scope": "space:com.example.forum?authority=did:plc:owner&skey=default&action=read"
+    },
+    {
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read_self"
+      },
+      "scope": "space:com.example.forum?authority=did:plc:owner&skey=default&action=read_self"
+    },
+    {
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "com.example.post"
+      },
+      "scope": "space:com.example.forum?authority=did:plc:owner&skey=default&collection=com.example.post&action=create"
+    },
+    {
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "create",
+        "collection": "*"
+      },
+      "scope": "space:com.example.forum?authority=did:plc:owner&skey=default&collection=*&action=create"
+    },
+    {
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "delete",
+        "collection": "com.example.post"
+      },
+      "scope": "space:com.example.forum?authority=did:plc:owner&skey=default&collection=com.example.post&action=delete"
+    },
+    {
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "manage": "update"
+      },
+      "scope": "space:com.example.forum?authority=did:plc:owner&skey=default&action=read_self&manage=update"
+    },
+    {
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:other",
+        "skey": "default",
+        "action": "read"
+      },
+      "scope": "space:com.example.forum?authority=did:plc:other&skey=default&action=read"
+    },
+    {
+      "target": {
+        "spaceType": "com.example.other",
+        "authority": "did:plc:owner",
+        "skey": "default",
+        "action": "read"
+      },
+      "scope": "space:com.example.other?authority=did:plc:owner&skey=default&action=read"
+    },
+    {
+      "target": {
+        "spaceType": "com.example.forum",
+        "authority": "did:plc:owner",
+        "skey": "other",
+        "action": "read"
+      },
+      "scope": "space:com.example.forum?authority=did:plc:owner&skey=other&action=read"
+    }
+  ]
+}
