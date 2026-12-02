@@ -67,7 +67,7 @@ public static class AtprotoScope
 
     /// <summary>
     /// Parses a single permission scope value (<c>account</c>, <c>blob</c>, <c>identity</c>, <c>include</c>,
-    /// <c>repo</c> or <c>rpc</c>). Static scopes such as <c>atproto</c> are not permission scopes and return false.
+    /// <c>repo</c>, <c>rpc</c> or <c>space</c>). Static scopes such as <c>atproto</c> are not permission scopes and return false.
     /// </summary>
     /// <param name="value">The scope value.</param>
     /// <param name="scope">The parsed scope (for example a <see cref="RepoPermission"/>), or null.</param>
@@ -100,6 +100,9 @@ public static class AtprotoScope
                 return true;
             case 'r' when RpcPermission.TryParse(value, out var rpc):
                 scope = rpc;
+                return true;
+            case 's' when SpacePermission.TryParse(value, out var space):
+                scope = space;
                 return true;
             default:
                 return false;

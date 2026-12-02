@@ -162,6 +162,15 @@ public sealed class ScopeSet : IReadOnlyCollection<string>
     public ScopeSet AddIdentity(IdentityAttribute attribute) => Add(new IdentityPermission(attribute));
 
     /// <summary>
+    /// Adds a <c>space:</c> permission.
+    /// </summary>
+    /// <param name="spaceType">The space type NSID, or <c>*</c>.</param>
+    /// <param name="authority">The authority DID, <c>self</c> or <c>*</c>.</param>
+    /// <param name="actions">The granted actions (default: read and write the declared collections).</param>
+    public ScopeSet AddSpace(string spaceType, string authority = SpacePermission.SelfAuthority, SpaceActions actions = SpaceActions.Default) =>
+        Add(new SpacePermission(spaceType, authority, actions: actions));
+
+    /// <summary>
     /// Adds an <c>include:</c> scope.
     /// </summary>
     /// <param name="nsid">The permission set NSID.</param>
@@ -196,6 +205,38 @@ public sealed class ScopeSet : IReadOnlyCollection<string>
         foreach (var value in _values)
         {
             if (RepoPermission.TryParse(value, out var p) && p!.Matches(collection, action))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether any <c>space:</c> scope in the set allows the action on the space.
+    /// </summary>
+    public bool MatchesSpace(string spaceType, string authority, string spaceKey, SpaceActions action, string? collection = null)
+    {
+        foreach (var value in _values)
+        {
+            if (SpacePermission.TryParse(value, out var p) && p!.Matches(spaceType, authority, spaceKey, action, collection))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether any <c>space:</c> scope in the set allows the management operation on the space.
+    /// </summary>
+    public bool MatchesSpaceManage(string spaceType, string authority, string spaceKey, SpaceManageOps op)
+    {
+        foreach (var value in _values)
+        {
+            if (SpacePermission.TryParse(value, out var p) && p!.MatchesManage(spaceType, authority, spaceKey, op))
             {
                 return true;
             }
