@@ -3,7 +3,7 @@ using CarpaNet.Spaces.Internal;
 
 namespace CarpaNet.Spaces.Http;
 
-// RFC 9421 helpers shared by credential signatures and MACs
+// HTTP message signature helpers shared by credential signatures and MACs
 internal static class Rfc9421
 {
     public sealed class Requirements
@@ -31,7 +31,7 @@ internal static class Rfc9421
         return StructuredFields.SerializeInnerList(new SfInnerList(components));
     }
 
-    // The signature base (RFC 9421 §2.5) for components whose values are given in order
+    // The signature base for components whose values are given in order
     public static byte[] SignatureBase(IReadOnlyList<SfItem> components, IReadOnlyList<string> values, string signatureParams)
     {
         var sb = new StringBuilder();

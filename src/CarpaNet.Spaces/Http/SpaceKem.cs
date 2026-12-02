@@ -12,13 +12,13 @@ internal sealed class Encapsulation
         SharedSecret = sharedSecret;
     }
 
-    // HPKE's enc as a did:key, sent as the keyid of the MAC request
+    // The ephemeral public key as a did:key, sent as the keyid of the MAC request
     public string KeyShare { get; }
 
     public byte[] SharedSecret { get; }
 }
 
-// HPKE secret export (RFC 9180 §6.2) with DHKEM(P-256, HKDF-SHA256), HKDF-SHA256 and the export-only AEAD
+// Derives the per-request MAC secret from an ephemeral P-256 key and the author's KEM key
 internal static class SpaceKem
 {
     private static readonly byte[] Info = Bytes.Utf8("atproto-mac");
@@ -73,7 +73,7 @@ internal static class SpaceKem
         return crypto.HkdfExpandAsync(prk, Bytes.Concat(Bytes.UInt16BE(length), HpkeVersion, id, Bytes.Utf8(label), info), length);
     }
 
-    // HPKE encodes keys uncompressed, though did:key uses the compressed form
+    // Keys are uncompressed here, though did:key uses the compressed form
     private static byte[] KeyBytes(string didKey)
     {
         return P256DidKey.TryParse(didKey, out var key)

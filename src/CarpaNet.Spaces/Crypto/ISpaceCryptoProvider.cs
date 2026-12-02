@@ -69,7 +69,7 @@ internal static class SpaceCrypto
         return new Restore(() => _override = previous);
     }
 
-    // HKDF (RFC 5869) built on HMAC, for providers without separate extract and expand
+    // HKDF built on HMAC, for providers without separate extract and expand
     public static async Task<byte[]> HkdfExtractWithHmacAsync(ISpaceCryptoProvider provider, byte[] salt, byte[] ikm)
     {
         // An empty salt is the same as HashLen zeros

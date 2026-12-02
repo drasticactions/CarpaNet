@@ -8,7 +8,7 @@ namespace CarpaNet.UnitTests.Spaces;
 
 public class SpaceSignatureTests
 {
-    // Host-side verification, as verifyCredentialSig does
+    // Host-side verification
     internal static void Verify(Func<string, string?> getHeader, string keyId)
     {
         var authorization = getHeader("authorization") ?? throw new SpaceSignatureException("missing authorization");

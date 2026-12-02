@@ -1,4 +1,4 @@
-// Generates the Spaces fixture vectors from the reference TypeScript packages.
+// Generates the Spaces fixture vectors.
 //
 // Usage:
 //   npm install @atproto/space@0.1.0 @atproto/star@0.1.0 @atproto/oauth-scopes@0.6.0 \
@@ -137,7 +137,7 @@ const REPO = 'did:plc:alice'
   })
 }
 
-// ---- RFC 9421 credential signatures ----
+// ---- Credential signatures ----
 {
   const kp = await keypair(6)
   const authorization = 'Atproto-Space-Credential eyJhbGciOiJFUzI1NiJ9.e30.c2ln'

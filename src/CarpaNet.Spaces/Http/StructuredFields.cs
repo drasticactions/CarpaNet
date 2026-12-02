@@ -3,7 +3,7 @@ using System.Text;
 
 namespace CarpaNet.Spaces.Http;
 
-// A token bare item (RFC 8941 §3.3.4)
+// A token bare item
 internal sealed class SfToken : IEquatable<SfToken>
 {
     public SfToken(string value) => Value = value;
@@ -19,7 +19,7 @@ internal sealed class SfToken : IEquatable<SfToken>
     public override string ToString() => Value;
 }
 
-// Ordered map with overwrite-in-place, as RFC 8941 specifies for duplicate keys
+// Ordered map; a duplicate key overwrites in place
 internal class SfOrderedMap<T>
 {
     private readonly List<KeyValuePair<string, T>> _entries = new();
@@ -118,7 +118,7 @@ internal sealed class StructuredFieldException : FormatException
     }
 }
 
-// RFC 8941 structured field values: the parts the space protocol uses
+// Structured field dictionaries, inner lists and items
 internal static class StructuredFields
 {
     public static SfDictionary ParseDictionary(string input)

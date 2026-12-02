@@ -61,7 +61,7 @@ public class SpaceKemTests
         await Assert.ThrowsAsync<SpaceKemException>(() => SpaceKem.EncapsulateAsync(key));
     }
 
-    // Export-only DHKEM(P-256, HKDF-SHA256) keys from the HPKE test vectors, with info "atproto-mac"
+    // Known keys and secret
     [Fact]
     public async Task MatchesHpkeSecretExport()
     {
