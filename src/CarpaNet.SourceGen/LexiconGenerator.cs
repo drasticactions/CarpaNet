@@ -45,6 +45,11 @@ public sealed class GeneratorOptions
     /// Whether to emit XRPC server endpoint controllers. Default is false.
     /// </summary>
     public bool EmitXrpcEndpoints { get; set; } = false;
+
+    /// <summary>
+    /// Whether the compilation references CarpaNet.Spaces, enabling the record bindings.
+    /// </summary>
+    public bool EmitSpaceRecordBindings { get; set; }
 }
 
 /// <summary>
@@ -118,11 +123,19 @@ public sealed class LexiconGenerator : IIncrementalGenerator
             return options;
         });
 
+        // Record bindings are emitted only when CarpaNet.Spaces is referenced
+        var spacesAvailable = context.CompilationProvider.Select(static (compilation, _) =>
+            compilation.GetTypeByMetadataName("CarpaNet.Spaces.SpaceATProtoClient") != null);
+
         // Combine lexicons with configuration
-        var combined = allLexicons.Combine(configOptions);
+        var combined = allLexicons.Combine(configOptions).Combine(spacesAvailable);
 
         // Register source output
-        context.RegisterSourceOutput(combined, static (ctx, data) => GenerateSource(ctx, data.Left, data.Right));
+        context.RegisterSourceOutput(combined, static (ctx, data) =>
+        {
+            data.Left.Right.EmitSpaceRecordBindings = data.Right;
+            GenerateSource(ctx, data.Left.Left, data.Left.Right);
+        });
     }
 
     /// <summary>
@@ -165,7 +178,7 @@ public sealed class LexiconGenerator : IIncrementalGenerator
 
         var rootNamespace = options.RootNamespace;
 
-        // PHASE 1: Build type registry from all documents
+        // Build type registry from all documents
         var registry = new TypeRegistry(rootNamespace);
         var documents = new List<LexiconDocument>();
 
@@ -176,7 +189,7 @@ public sealed class LexiconGenerator : IIncrementalGenerator
             registry.RegisterDocument(document);
         }
 
-        // PHASE 2: Group by namespace
+        // Group by namespace
         var byNamespace = new Dictionary<string, List<(string Nsid, LexiconDocument Doc)>>();
 
         foreach (var document in documents)
@@ -192,7 +205,7 @@ public sealed class LexiconGenerator : IIncrementalGenerator
             list.Add((document.Id, document));
         }
 
-        // PHASE 3: Generate source for each namespace
+        // Generate source for each namespace
         foreach (var kvp in byNamespace)
         {
             var source = GenerateNamespaceSource(kvp.Key, kvp.Value, registry, context, options);
@@ -203,7 +216,7 @@ public sealed class LexiconGenerator : IIncrementalGenerator
             }
         }
 
-        // PHASE 3.5: Generate union interface implementations for cross-namespace types
+        // Generate union interface implementations for cross-namespace types
         var unionMappings = CollectUnionImplementations(byNamespace, registry);
         var unionImplSource = GenerateUnionImplementationsSource(unionMappings);
         if (!string.IsNullOrEmpty(unionImplSource))
@@ -211,42 +224,42 @@ public sealed class LexiconGenerator : IIncrementalGenerator
             context.AddSource("UnionImplementations.g.cs", SourceText.From(unionImplSource, Encoding.UTF8));
         }
 
-        // PHASE 4: Generate API extensions file
+        // Generate API extensions file
         var extensionsSource = GenerateExtensionsSource(byNamespace, registry, context, options);
         if (!string.IsNullOrEmpty(extensionsSource))
         {
             context.AddSource("ATProtoExtensions.g.cs", SourceText.From(extensionsSource, Encoding.UTF8));
         }
 
-        // PHASE 5: Generate CBOR serialization context
+        // Generate CBOR serialization context
         var cborSource = GenerateCborContextSource(byNamespace, registry, context, options);
         if (!string.IsNullOrEmpty(cborSource))
         {
             context.AddSource("ATProtoCborContext.g.cs", SourceText.From(cborSource, Encoding.UTF8));
         }
 
-        // PHASE 6: Generate JSON serialization context
+        // Generate JSON serialization context
         var (jsonSource, concreteTypes) = GenerateJsonContextSource(byNamespace, registry, context, options);
         if (!string.IsNullOrEmpty(jsonSource))
         {
             context.AddSource($"{options.JsonContextName}.g.cs", SourceText.From(jsonSource, Encoding.UTF8));
         }
 
-        // PHASE 6.5: Generate ToJson()/FromJson() serialization helper methods on concrete types
+        // Generate ToJson()/FromJson() serialization helper methods on concrete types
         var serializationMethodsSource = GenerateSerializationMethodsSource(concreteTypes, options);
         if (!string.IsNullOrEmpty(serializationMethodsSource))
         {
             context.AddSource("SerializationMethods.g.cs", SourceText.From(serializationMethodsSource, Encoding.UTF8));
         }
 
-        // PHASE 7: Generate client factory class
+        // Generate client factory class
         var factorySource = GenerateFactorySource(options);
         if (!string.IsNullOrEmpty(factorySource))
         {
             context.AddSource("ATProtoClientFactory.g.cs", SourceText.From(factorySource, Encoding.UTF8));
         }
 
-        // PHASE 8: Generate XRPC endpoint controllers (opt-in)
+        // Generate XRPC endpoint controllers (opt-in)
         if (options.EmitXrpcEndpoints)
         {
             var xrpcSource = XrpcEndpointGenerator.Generate(byNamespace, registry, options);
@@ -256,7 +269,17 @@ public sealed class LexiconGenerator : IIncrementalGenerator
             }
         }
 
-        // PHASE 9: Report diagnostics for unresolved lexicon references
+        // Bind declared records to their space types
+        if (options.EmitSpaceRecordBindings)
+        {
+            var bindings = SpaceRecordBindingGenerator.Generate(documents, rootNamespace);
+            if (!string.IsNullOrEmpty(bindings))
+            {
+                context.AddSource("SpaceRecordBindings.g.cs", SourceText.From(bindings!, Encoding.UTF8));
+            }
+        }
+
+        // Report diagnostics for unresolved lexicon references
         var unresolvedRefs = registry.GetUnresolvedReferences();
         if (unresolvedRefs.Count > 0)
         {

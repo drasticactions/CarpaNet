@@ -40,7 +40,8 @@ internal static class GeneratorTestHarness
     /// </summary>
     /// <param name="lexiconJson">Lexicon documents as JSON text.</param>
     /// <param name="buildProperties">MSBuild properties exposed to the generator, without the "build_property." prefix.</param>
-    public static GeneratorRun Run(IEnumerable<string> lexiconJson, IDictionary<string, string>? buildProperties = null)
+    /// <param name="excludeAssemblies">Assembly names to leave out of the references.</param>
+    public static GeneratorRun Run(IEnumerable<string> lexiconJson, IDictionary<string, string>? buildProperties = null, IEnumerable<string>? excludeAssemblies = null)
     {
         var additionalTexts = lexiconJson
             .Select((json, i) => (AdditionalText)new InMemoryAdditionalText($"/lexicons/lexicon{i}.json", json))
@@ -60,7 +61,9 @@ internal static class GeneratorTestHarness
         var compilation = CSharpCompilation.Create(
             "GeneratedLexicons_" + Guid.NewGuid().ToString("N"),
             Array.Empty<SyntaxTree>(),
-            References.Value,
+            excludeAssemblies == null
+                ? References.Value
+                : References.Value.Where(r => !excludeAssemblies.Contains(Path.GetFileNameWithoutExtension(r.Display), StringComparer.OrdinalIgnoreCase)),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
         var driver = CSharpGeneratorDriver.Create(
@@ -137,7 +140,7 @@ internal static class GeneratorTestHarness
             .ToList();
 
         // Make sure the runtime library and CBOR dependency are present even if not yet in the TPA list
-        foreach (var assembly in new[] { typeof(CarpaNet.IATProtoClient).Assembly, typeof(System.Formats.Cbor.CborReader).Assembly })
+        foreach (var assembly in new[] { typeof(CarpaNet.IATProtoClient).Assembly, typeof(System.Formats.Cbor.CborReader).Assembly, typeof(CarpaNet.Spaces.SpaceATProtoClient).Assembly })
         {
             if (!paths.Contains(assembly.Location, StringComparer.OrdinalIgnoreCase))
             {

@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Text.Json;
 using CarpaNet.Cbor;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
 namespace CarpaNet.UnitTests.Generation;
@@ -157,6 +159,49 @@ public class SpaceGenerationTests
     {
         Assert.Contains("(\"space\", Space.ToString()!)", Run.Value.AllSource);
         Assert.Contains("(\"other\", Other.ToString()!)", Run.Value.AllSource);
+    }
+
+    [Fact]
+    public void DeclaredRecords_AreBoundToTheirSpace()
+    {
+        var bindings = Run.Value.Sources["SpaceRecordBindings.g.cs"];
+        Assert.Contains("public partial class Thread : global::CarpaNet.Spaces.ISpaceRecord<global::ComExample.ForumSpace>", bindings);
+        Assert.Contains("static string global::CarpaNet.Spaces.ISpaceRecord<global::ComExample.ForumSpace>.Collection => RecordType;", bindings);
+        Assert.False(Run.Value.Sources.ContainsKey("SpaceHelpers.g.cs"));
+    }
+
+    [Fact]
+    public void WithoutCarpaNetSpaces_NoBindingsAreEmitted()
+    {
+        var run = GeneratorTestHarness.Run(new[] { ForumSpace, Thread }, excludeAssemblies: new[] { "CarpaNet.Spaces" });
+        GeneratorTestHarness.AssertCompiles(run);
+        Assert.False(run.Sources.ContainsKey("SpaceRecordBindings.g.cs"));
+        Assert.Contains("class ForumSpace", run.AllSource);
+    }
+
+    [Fact]
+    public void Bindings_ConstrainGenericCodeToDeclaredCollections()
+    {
+        const string code = """
+            public static class Use
+            {
+                public static string Collection<T>() where T : CarpaNet.Spaces.ISpaceRecord<ComExample.ForumSpace> => T.Collection;
+                public static string Declared() => Collection<ComExample.Forum.Thread>();
+            }
+            """;
+        const string undeclared = """
+            public static class UseBad
+            {
+                public static string Collection<T>() where T : CarpaNet.Spaces.ISpaceRecord<ComExample.BookmarksSpace> => T.Collection;
+                public static string Undeclared() => Collection<ComExample.Forum.Thread>();
+            }
+            """;
+        var options = new CSharpParseOptions(LanguageVersion.Latest);
+        var ok = Run.Value.Compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(code, options));
+        Assert.Empty(ok.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error));
+
+        var bad = Run.Value.Compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(undeclared, options));
+        Assert.Contains(bad.GetDiagnostics(), d => d.Id == "CS0311");
     }
 
     private static JsonSerializerOptions JsonOptions()
