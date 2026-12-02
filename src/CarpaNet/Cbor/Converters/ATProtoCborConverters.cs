@@ -247,6 +247,38 @@ public sealed class ATUriCborConverter : CborTypeConverter<ATUri>
 }
 
 /// <summary>
+/// CBOR converter for ATSpaceUri values.
+/// </summary>
+public sealed class ATSpaceUriCborConverter : CborTypeConverter<ATSpaceUri>
+{
+    /// <inheritdoc/>
+    public override ATSpaceUri ReadTyped(ref DagCborReader reader)
+    {
+        if (reader.PeekState() == CborReaderState.Null)
+        {
+            reader.ReadNull();
+            return default;
+        }
+
+        var value = reader.ReadTextString();
+        return ATSpaceUri.TryParse(value, out var uri) ? uri : throw new FormatException($"Invalid space URI: '{value}'");
+    }
+
+    /// <inheritdoc/>
+    public override void WriteTyped(ref DagCborWriter writer, ATSpaceUri value)
+    {
+        if (value.Value == null)
+        {
+            writer.WriteNull();
+        }
+        else
+        {
+            writer.WriteTextString(value.Value);
+        }
+    }
+}
+
+/// <summary>
 /// CBOR converter for nullable ATUri values.
 /// </summary>
 public sealed class NullableATUriCborConverter : CborTypeConverter<ATUri?>

@@ -401,6 +401,14 @@ public sealed class LexiconGenerator : IIncrementalGenerator
                     // Optionally generate a static class with the token value
                     GenerateToken(sb, className, defValue, nsid);
                     break;
+
+                case "space":
+                    if (defName == "main")
+                    {
+                        SpaceTypeGenerator.GenerateDescriptor(sb, nsid, defValue);
+                        sb.AppendLine();
+                    }
+                    break;
             }
         }
     }

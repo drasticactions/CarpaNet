@@ -49,6 +49,8 @@ public enum LexiconTypeKind
     Any,
     /// <summary>Params type (query parameters).</summary>
     Params,
+    /// <summary>A space type (generates a space descriptor).</summary>
+    Space,
 }
 
 /// <summary>
@@ -203,6 +205,7 @@ public sealed class TypeRegistry
             "ref" => LexiconTypeKind.Ref,
             "unknown" => LexiconTypeKind.Any,
             "params" => LexiconTypeKind.Params,
+            "space" => LexiconTypeKind.Space,
             _ => LexiconTypeKind.Unknown
         };
     }
@@ -374,6 +377,7 @@ public sealed class TypeRegistry
         {
             "at-identifier" => "CarpaNet.ATIdentifier",
             "at-uri" => "CarpaNet.ATUri",
+            "space-ref" => "CarpaNet.ATSpaceUri",
             "cid" => "string",
             "datetime" => "System.DateTimeOffset",
             "did" => "CarpaNet.ATDid",

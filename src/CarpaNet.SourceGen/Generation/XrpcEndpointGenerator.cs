@@ -297,6 +297,7 @@ public static class XrpcEndpointGenerator
         {
             "at-identifier" => "string",
             "at-uri" => "string",
+            "space-ref" => "string",
             "cid" => "string",
             "datetime" => "string",
             "did" => "string",

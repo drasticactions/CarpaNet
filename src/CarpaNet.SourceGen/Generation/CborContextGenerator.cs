@@ -615,6 +615,7 @@ public static class CborContextGenerator
             {
                 "datetime" => "System.DateTimeOffset",
                 "at-uri" => "CarpaNet.ATUri",
+                "space-ref" => "CarpaNet.ATSpaceUri",
                 "did" => "CarpaNet.ATDid",
                 "handle" => "CarpaNet.ATHandle",
                 "at-identifier" => "CarpaNet.ATIdentifier",
@@ -939,6 +940,7 @@ public static class CborContextGenerator
         {
             "datetime" => "new CarpaNet.Cbor.Converters.DateTimeOffsetCborConverter()",
             "at-uri" => "new CarpaNet.Cbor.Converters.ATUriCborConverter()",
+            "space-ref" => "new CarpaNet.Cbor.Converters.ATSpaceUriCborConverter()",
             "did" => "new CarpaNet.Cbor.Converters.ATDidCborConverter()",
             "handle" => "new CarpaNet.Cbor.Converters.ATHandleCborConverter()",
             "at-identifier" => "new CarpaNet.Cbor.Converters.ATIdentifierCborConverter()",
