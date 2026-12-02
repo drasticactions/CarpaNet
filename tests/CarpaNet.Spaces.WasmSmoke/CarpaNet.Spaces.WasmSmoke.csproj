@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/CarpaNet.Spaces/CarpaNet.Spaces.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../CarpaNet.UnitTests/Spaces/fixtures/lthash.json" LogicalName="lthash.json" />
+    <EmbeddedResource Include="../CarpaNet.UnitTests/Spaces/fixtures/kem.json" LogicalName="kem.json" />
+    <EmbeddedResource Include="../CarpaNet.UnitTests/Spaces/fixtures/mac.json" LogicalName="mac.json" />
+    <EmbeddedResource Include="../CarpaNet.UnitTests/Spaces/fixtures/http-signature.json" LogicalName="http-signature.json" />
+  </ItemGroup>
+
+</Project>
