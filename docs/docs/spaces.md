@@ -141,4 +141,4 @@ scopes.MatchesSpace("com.example.spaces.forum", authorityDid, "general", SpaceAc
 
 ## Browser (WebAssembly)
 
-`CarpaNet.Spaces` targets `net10.0-browser`, and uses WebCrypto for P-256, ECDH and HMAC there. `tests/CarpaNet.Spaces.WasmSmoke/run.sh` runs the crypto checks under Node.
+`CarpaNet.Spaces` targets `net10.0-browser` and `net11.0-browser`, and uses WebCrypto for P-256, ECDH and HMAC there. `tests/CarpaNet.Spaces.WasmSmoke/run.sh` runs the crypto checks under Node.

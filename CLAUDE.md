@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Build Commands
 
 ```bash
-# Build (requires .NET SDK 10.0+)
+# Build (requires .NET SDK 11.0+)
 dotnet build CarpaNet.slnx
 
 # Run tests
@@ -49,7 +49,7 @@ Consumer projects include lexicons via MSBuild items (`LexiconFiles`, `LexiconRe
 
 ### Key Patterns
 
-- **Multi-targeting**: Core libraries target net8.0/net9.0/net10.0/netstandard2.0. Source generator targets netstandard2.0 only. Tests target net10.0.
+- **Multi-targeting**: Core libraries target net8.0/net9.0/net10.0/netstandard2.0. CarpaNet.OAuth and CarpaNet.Spaces also target net10.0-browser and net11.0-browser. Source generator targets netstandard2.0 only. Tests target net10.0.
 - **Central Package Management**: All package versions in `Directory.Packages.props`
 - **Strong naming**: Assemblies signed with `Key.snk`
 - **GitVersion**: Semantic versioning via `Version.props`
