@@ -3,7 +3,7 @@
 // Usage:
 //   npm install @atproto/space@0.1.0 @atproto/star@0.1.0 @atproto/oauth-scopes@0.6.0 \
 //     @atproto/crypto @atproto/lex-cbor @atproto/lex-data   (in any directory)
-//   NODE_MODULES=<that directory>/node_modules node gen.mjs
+//   NODE_MODULES=<that directory>/node_modules ATPROTO_COMMIT=<atproto commit> node gen.mjs
 //
 // Writes JSON to ../ (tests/CarpaNet.UnitTests/Spaces/fixtures). The checked-in JSON is the contract.
 
@@ -25,6 +25,7 @@ const cbor = await load('@atproto/lex-cbor')
 const data = await load('@atproto/lex-data')
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '..')
+const version = (name) => require(join(dirname(require.resolve(name)), '..', 'package.json')).version
 const hex = (b) => Buffer.from(b).toString('hex')
 const b64 = (b) => Buffer.from(b).toString('base64')
 const write = (name, value) =>
@@ -283,3 +284,11 @@ const REPO = 'did:plc:alice'
   const needed = targets.map((target) => ({ target, scope: scopes.SpacePermission.scopeNeededFor(target) }))
   write('space-permission.json', { parse, matches, needed })
 }
+
+// ---- Provenance ----
+write('source.json', {
+  atprotoCommit: process.env.ATPROTO_COMMIT ?? null,
+  packages: Object.fromEntries(
+    ['@atproto/space', '@atproto/star', '@atproto/oauth-scopes', '@atproto/crypto', '@atproto/lex-cbor', '@atproto/lex-data'].map((n) => [n, version(n)]),
+  ),
+})

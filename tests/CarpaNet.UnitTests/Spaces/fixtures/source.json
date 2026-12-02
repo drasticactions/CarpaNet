@@ -1,0 +1,11 @@
+{
+  "atprotoCommit": "62331a5da19d7f89334540e7196e4a6f84c6ca83",
+  "packages": {
+    "@atproto/space": "0.1.0",
+    "@atproto/star": "0.1.0",
+    "@atproto/oauth-scopes": "0.6.0",
+    "@atproto/crypto": "0.5.9",
+    "@atproto/lex-cbor": "0.1.11",
+    "@atproto/lex-data": "0.1.11"
+  }
+}
