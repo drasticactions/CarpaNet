@@ -29,14 +29,12 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
 
-  <!-- Exclude browser-only files from non-browser TFMs -->
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'browser'">
     <Compile Remove="Crypto/BrowserCryptoProvider.cs" />
     <Compile Remove="Crypto/BrowserCryptoInterop.cs" />
     <None Remove="Crypto/carpanet-crypto.mjs" />
   </ItemGroup>
 
-  <!-- Exclude desktop crypto provider from browser TFM -->
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'browser'">
     <Compile Remove="Crypto/EcdsaCryptoProvider.cs" />
   </ItemGroup>
