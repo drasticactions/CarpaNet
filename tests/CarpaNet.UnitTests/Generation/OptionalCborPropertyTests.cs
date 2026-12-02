@@ -36,7 +36,9 @@ public class OptionalCborPropertyTests
         }
         """;
 
-    private static readonly Lazy<Assembly> Generated = new(() => GeneratorTestHarness.CompileAndLoad(GeneratorTestHarness.Run(new[] { Lexicon })));
+    private static readonly Lazy<GeneratorTestHarness.GeneratorRun> Run = new(() => GeneratorTestHarness.Run(new[] { Lexicon }));
+
+    private static readonly Lazy<Assembly> Generated = new(() => GeneratorTestHarness.CompileAndLoad(Run.Value));
 
     private static Type RecordType => Generated.Value.GetTypes().Single(t => t.Name == "Optional");
 
@@ -107,5 +109,36 @@ public class OptionalCborPropertyTests
         Assert.Equal(0L, RecordType.GetProperty("Count")!.GetValue(back));
         Assert.Equal(false, RecordType.GetProperty("Flag")!.GetValue(back));
         Assert.NotNull(RecordType.GetProperty("At")!.GetValue(back));
+    }
+
+    [Fact]
+    public void ExplicitNulls_ReadAsUnset()
+    {
+        var writer = new CborWriter(CborConformanceMode.Lax);
+        writer.WriteStartMap(7);
+        writer.WriteTextString("name");
+        writer.WriteTextString("n");
+        foreach (var key in new[] { "did", "uri", "handle", "ident", "space", "link" })
+        {
+            writer.WriteTextString(key);
+            writer.WriteNull();
+        }
+
+        writer.WriteEndMap();
+        var back = Deserialize(writer.Encode());
+        foreach (var name in new[] { "Did", "Uri", "Handle", "Ident", "Space", "Link" })
+        {
+            Assert.Null(RecordType.GetProperty(name)!.GetValue(back));
+        }
+    }
+
+    [Fact]
+    public void GeneratedCode_HasNoNullabilityWarnings()
+    {
+        var warnings = Run.Value.Compilation.GetDiagnostics()
+            .Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Warning && d.Id.StartsWith("CS86", StringComparison.Ordinal))
+            .Select(d => d.ToString())
+            .ToList();
+        Assert.Empty(warnings);
     }
 }

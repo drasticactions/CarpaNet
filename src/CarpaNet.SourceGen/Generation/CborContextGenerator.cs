@@ -129,7 +129,7 @@ public static class CborContextGenerator
                 sb.AppendLine($"    obj => obj.{propName}.GetValueOrDefault(),");
                 // For the AT structs a default value is an explicit null read back
                 sb.AppendLine(propType.StartsWith("CarpaNet.AT")
-                    ? $"    (obj, val) => obj.{propName} = global::System.Collections.Generic.EqualityComparer<{globalPropType}>.Default.Equals(val, default) ? null : val,"
+                    ? $"    (obj, val) => obj.{propName} = global::System.Collections.Generic.EqualityComparer<{globalPropType}>.Default.Equals(val, default) ? ({globalPropType}?)null : val,"
                     : $"    (obj, val) => obj.{propName} = val,");
                 presenceCheck = !isRequired;
             }
