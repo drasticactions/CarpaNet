@@ -187,7 +187,7 @@ internal sealed class FakeSpaceNetwork
             {
                 "com.atproto.space.authorizeSpaceSync" => Authorize(request),
                 "com.atproto.space.listWriters" => WithCredential(request, Authority, () => XrpcRequestPipelineTests.Json(
-                    $$"""{"repos":[{"$type":"com.atproto.space.defs#repoWrite","repo":"{{Member}}","repoRev":"{{Rev}}","data":{"$bytes":"{{Convert.ToBase64String(MemberCommit().Data)}}"},"spaceRev":"3mwcj3b6uak3a"}]}""")),
+                    $$"""{"repos":[{"$type":"com.atproto.space.defs#repoWrite","repo":"{{Member}}","repoRev":"{{Rev}}","data":{"$bytes":"{{Convert.ToBase64String(MemberCommit().Data).TrimEnd('=')}}"},"spaceRev":"3mwcj3b6uak3a"}]}""")),
                 _ => XrpcRequestPipelineTests.Status(HttpStatusCode.NotImplemented),
             };
         }
@@ -302,7 +302,7 @@ internal sealed class FakeSpaceNetwork
             case "com.atproto.space.getRepo":
             {
                 var commit = MemberCommit();
-                var meta = Drisl.Encode(JsonDocument.Parse($$$"""{"$type":"atproto-space-repo","ver":1,"repo":"{{{commit.Repo}}}","space":"{{{commit.Space}}}","rev":"{{{commit.Rev}}}","data":{"$bytes":"{{{Convert.ToBase64String(commit.Data)}}}"}}""").RootElement);
+                var meta = Drisl.Encode(JsonDocument.Parse($$$"""{"$type":"atproto-space-repo","ver":1,"repo":"{{{commit.Repo}}}","space":"{{{commit.Space}}}","rev":"{{{commit.Rev}}}","data":{"$bytes":"{{{Convert.ToBase64String(commit.Data).TrimEnd('=')}}}"}}""").RootElement);
                 var pairs = _memberRecords
                     .OrderBy(kv => kv.Key, StringComparer.Ordinal)
                     .Select(kv => new StarPair(Encoding.UTF8.GetBytes(kv.Key), Drisl.Encode(kv.Value)));
@@ -356,5 +356,5 @@ internal sealed class FakeSpaceNetwork
     }
 
     private static string CommitJson(Commit commit) =>
-        $$$"""{"ver":{{{commit.Ver}}},"repo":"{{{commit.Repo}}}","space":"{{{commit.Space}}}","rev":"{{{commit.Rev}}}","data":{"$bytes":"{{{Convert.ToBase64String(commit.Data)}}}"}}""";
+        $$$"""{"ver":{{{commit.Ver}}},"repo":"{{{commit.Repo}}}","space":"{{{commit.Space}}}","rev":"{{{commit.Rev}}}","data":{"$bytes":"{{{Convert.ToBase64String(commit.Data).TrimEnd('=')}}}"}}""";
 }

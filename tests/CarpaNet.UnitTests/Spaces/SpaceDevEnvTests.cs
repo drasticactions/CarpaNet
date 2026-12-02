@@ -36,6 +36,17 @@ public class SpaceDevEnvTests
 
     private static JsonElement Json(string json) => JsonDocument.Parse(json).RootElement.Clone();
 
+    // A procedure with no output body
+    private static async Task CallAsync(ATProtoClient client, string nsid, string json)
+    {
+        var request = new XrpcRequest(HttpMethod.Post, nsid) { Body = XrpcBody.FromBytes(System.Text.Encoding.UTF8.GetBytes(json), "application/json") };
+        using var response = await client.SendXrpcAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            await CarpaNet.Http.XrpcHttpHandler.ThrowForErrorResponseAsync(response);
+        }
+    }
+
     [DevEnvFact]
     public async Task MemberspaceRoundTrip()
     {
@@ -50,9 +61,10 @@ public class SpaceDevEnvTests
 
         try
         {
-            await alice.PostAsync<JsonElement, JsonElement>(
+            await CallAsync(
+                alice,
                 "com.atproto.memberspace.putMembers",
-                Json($$"""{"space":"{{space}}","members":[{"did":"{{bob.AuthenticatedDid}}","read":true,"write":true}]}"""));
+                ($$"""{"space":"{{space}}","members":[{"did":"{{bob.AuthenticatedDid}}","read":true,"write":true}]}"""));
 
             var bindings = new TestSpaceBindings();
             using var aliceSpace = new SpaceATProtoClient(alice, space, bindings);
@@ -96,7 +108,7 @@ public class SpaceDevEnvTests
         }
         finally
         {
-            await alice.PostAsync<JsonElement, JsonElement>("com.atproto.space.deleteSpace", Json($$"""{"space":"{{space}}"}"""));
+            await CallAsync(alice, "com.atproto.space.deleteSpace", $$"""{"space":"{{space}}"}""");
         }
     }
 }

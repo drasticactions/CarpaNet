@@ -102,7 +102,7 @@ internal sealed class TestSpaceBindings : ISpaceBindings
                         c.GetProperty("repo").GetString()!,
                         c.GetProperty("space").GetString()!,
                         c.GetProperty("rev").GetString()!,
-                        Convert.FromBase64String(c.GetProperty("data").GetProperty("$bytes").GetString()!));
+                        FromBase64(c.GetProperty("data").GetProperty("$bytes").GetString()!));
                 }
 
                 break;
@@ -111,6 +111,10 @@ internal sealed class TestSpaceBindings : ISpaceBindings
                 break;
         }
     }
+
+    // atproto writes $bytes without padding
+    private static byte[] FromBase64(string value) =>
+        Convert.FromBase64String(value.PadRight(value.Length + ((4 - (value.Length % 4)) % 4), '='));
 
     private static string? Param(XrpcRequest request, string name) =>
         request.Parameters?.FirstOrDefault(p => p.Key == name).Value;
