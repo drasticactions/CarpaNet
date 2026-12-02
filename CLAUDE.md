@@ -18,6 +18,7 @@ dotnet test tests/CarpaNet.UnitTests/CarpaNet.UnitTests.csproj --filter "FullyQu
 dotnet pack src/CarpaNet/CarpaNet.csproj --configuration Release --output nupkg
 dotnet pack src/CarpaNet.OAuth/CarpaNet.OAuth.csproj --configuration Release --output nupkg
 dotnet pack src/CarpaNet.Jetstream/CarpaNet.Jetstream.csproj --configuration Release --output nupkg
+dotnet pack src/CarpaNet.Spaces/CarpaNet.Spaces.csproj --configuration Release --output nupkg
 
 # Build samples (separate solution)
 dotnet build CarpaNet.Samples.slnx
@@ -34,6 +35,7 @@ CarpaNet is a .NET ATProtocol library that uses Roslyn source generators to prod
 - **src/CarpaNet.BuildTasks** - MSBuild tasks for DNS-based lexicon resolution at build time (resolving NSIDs, authorities, handles to lexicon files)
 - **src/CarpaNet.OAuth** - OAuth 2.0 with PAR, PKCE, and DPoP support via `OAuthSession`
 - **src/CarpaNet.Jetstream** - Real-time event subscription via Bluesky Jetstream (Zstandard-compressed WebSocket)
+- **src/CarpaNet.Spaces** - Permissioned spaces: `SpaceATProtoClient` transport (credentials, request signing, MAC verification) and protocol primitives (LtHash, STAR, KEM/MAC). Contains no lexicon types; lexicon calls go through `ISpaceBindings`, implemented by the consumer with generated types
 
 ### Source Generator Pipeline
 
@@ -56,7 +58,7 @@ Consumer projects include lexicons via MSBuild items (`LexiconFiles`, `LexiconRe
 
 ### Design Principles
 
-- Minimal runtime dependencies (only ZstdSharp.Port beyond framework libs)
+- Minimal runtime dependencies (ZstdSharp.Port for Jetstream, Blake3 for Spaces, beyond framework libs)
 - NativeAOT compatible - no JIT-time reflection
 - ATProtocol-focused, not Bluesky-specific
 - Simple APIs - complexity lives in the source generator, not the consumer API surface

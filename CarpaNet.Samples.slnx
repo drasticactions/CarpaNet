@@ -5,6 +5,7 @@
     <Project Path="src/CarpaNet.SourceGen/CarpaNet.SourceGen.csproj" />
     <Project Path="src/CarpaNet/CarpaNet.csproj" />
     <Project Path="src/CarpaNet.AspNetCore/CarpaNet.AspNetCore.csproj" />
+    <Project Path="src/CarpaNet.Spaces/CarpaNet.Spaces.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/AuthTest/AuthTest.csproj" />
@@ -14,6 +15,7 @@
     <Project Path="samples/RemoteResolution/RemoteResolution.csproj" />
     <Project Path="samples/XrpcServer/XrpcServer.csproj" />
     <Project Path="samples/MebiByteTest/MebiByteTest.csproj" />
+    <Project Path="samples/SpacesSample/SpacesSample.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CarpaNet.UnitTests/CarpaNet.UnitTests.csproj" />

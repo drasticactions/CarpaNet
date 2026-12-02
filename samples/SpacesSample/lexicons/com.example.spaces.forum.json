@@ -1,0 +1,12 @@
+{
+  "lexicon": 1,
+  "id": "com.example.spaces.forum",
+  "defs": {
+    "main": {
+      "type": "space",
+      "key": "any",
+      "title": "Example Forum",
+      "collections": ["com.example.spaces.thread"]
+    }
+  }
+}

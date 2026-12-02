@@ -7,6 +7,7 @@
 - href: common-operations.md
 - href: oauth.md
 - href: jetstream.md
+- href: spaces.md
 - href: firehose.md
 - href: identity-resolution.md
 - href: repository-car.md
