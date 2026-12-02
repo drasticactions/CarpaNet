@@ -1,0 +1,16 @@
+{
+  "key": {
+    "d": "0606060606060606060606060606060606060606060606060606060606060606",
+    "x": "b0514c4c13540f2397f54719f3332e7ef38e42ad9dc08b71e660ce16b9e88d09",
+    "y": "4e7f3adc888e944d45d5e4594e3fbe289180bb1cd7fc55d1b5c7cb501c09ca50",
+    "didKey": "did:key:zDnaecJEhdhuFDEpFmcuDKMGz7DkDT9b4tZALSwVodLwgvQ3a"
+  },
+  "authorization": "Atproto-Space-Credential eyJhbGciOiJFUzI1NiJ9.e30.c2ln",
+  "audience": "did:plc:alice",
+  "headers": {
+    "authorization": "Atproto-Space-Credential eyJhbGciOiJFUzI1NiJ9.e30.c2ln",
+    "atproto-space-audience": "did:plc:alice",
+    "signature-input": "sig=(\"authorization\" \"atproto-space-audience\");tag=\"atproto-space-credential\"",
+    "signature": "sig=:uOUlUYsM+WTwmqma3Zw6U1iuZ7GK8rjw8havdsig/Csgyc47hlWA4omuooPFo9qwb4LAOh5d1YvldJWylj+E4Q==:"
+  }
+}

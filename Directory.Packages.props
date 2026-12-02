@@ -13,6 +13,7 @@
     <PackageVersion Include="coverlet.collector" Version="8.0.0"/>
     <PackageVersion Include="GitVersion.MSBuild" Version="6.6.1" />
     <PackageVersion Include="ZstdSharp.Port" Version="0.8.7" />
+    <PackageVersion Include="Blake3" Version="3.0.2" />
     <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.5" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.5" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.5" />

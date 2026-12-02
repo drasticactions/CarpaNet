@@ -1,0 +1,38 @@
+{
+  "keyShare": "did:key:zDnaeiAaQi9WgMeD7FpbYmLET69YCKgbkVz5hWZKH3VmXLhPW",
+  "sharedSecret": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+  "commit": {
+    "value": {
+      "ver": 1,
+      "repo": "did:plc:alice",
+      "space": "at:space/did:plc:authority/com.example.forum/general",
+      "rev": "3mwcj3b6uak2f",
+      "data": "fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0"
+    },
+    "request": "mac=(\"atproto-space-commit\";sf);keyid=\"did:key:zDnaeiAaQi9WgMeD7FpbYmLET69YCKgbkVz5hWZKH3VmXLhPW\";tag=\"atproto-space-commit\"",
+    "signatureParams": "(\"atproto-space-commit\";sf);keyid=\"did:key:zDnaeiAaQi9WgMeD7FpbYmLET69YCKgbkVz5hWZKH3VmXLhPW\";tag=\"atproto-space-commit\"",
+    "headers": {
+      "atproto-space-commit": "ver=1, repo=\"did:plc:alice\", space=\"at:space/did:plc:authority/com.example.forum/general\", rev=\"3mwcj3b6uak2f\", data=://79/Pv6+fj39vX08/Lx8O/u7ezr6uno5+bl5OPi4eA=:",
+      "signature-input": "mac=(\"atproto-space-commit\";sf);keyid=\"did:key:zDnaeiAaQi9WgMeD7FpbYmLET69YCKgbkVz5hWZKH3VmXLhPW\";tag=\"atproto-space-commit\"",
+      "signature": "mac=:BEeuQ9lMRGsRXIAhLQ/jeIACmdOKT3xn6xP7RGllHLY=:"
+    }
+  },
+  "record": {
+    "uri": "at:space/did:plc:authority/com.example.forum/general/did:plc:alice/com.example.post/3jui7kd54zh2y",
+    "cid": "bafyreihbbdzotzgzk4wuchate4ysgi4svnwnkgay3evuw2d4no3xcs6gsa",
+    "value": {
+      "blob": {
+        "$bytes": "AQID"
+      },
+      "text": "hello",
+      "$type": "com.example.post",
+      "count": 3
+    },
+    "request": "mac=(\"atproto-space-record\";sf);keyid=\"did:key:zDnaeiAaQi9WgMeD7FpbYmLET69YCKgbkVz5hWZKH3VmXLhPW\";tag=\"atproto-space-record\"",
+    "headers": {
+      "atproto-space-record": "uri=\"at:space/did:plc:authority/com.example.forum/general/did:plc:alice/com.example.post/3jui7kd54zh2y\", cid=\"bafyreihbbdzotzgzk4wuchate4ysgi4svnwnkgay3evuw2d4no3xcs6gsa\"",
+      "signature-input": "mac=(\"atproto-space-record\";sf);keyid=\"did:key:zDnaeiAaQi9WgMeD7FpbYmLET69YCKgbkVz5hWZKH3VmXLhPW\";tag=\"atproto-space-record\"",
+      "signature": "mac=:qQ+L+IztGU4ilPJojCk9CcT1EmXFhSZoidTCBo8Hl84=:"
+    }
+  }
+}
